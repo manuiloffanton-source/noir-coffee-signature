@@ -5,6 +5,7 @@ import { AnimatePresence, m, useReducedMotion } from "motion/react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
+import { withBasePath } from "@/lib/assets";
 import type {
   CategoryRecord,
   PromotionRecord,
@@ -209,7 +210,7 @@ export function MenuCatalogClient({
                 </div>
                 {promo.coverImageUrl && (
                   <img
-                    src={promo.coverImageUrl}
+                    src={withBasePath(promo.coverImageUrl)}
                     alt=""
                     width={120}
                     height={90}
@@ -401,7 +402,7 @@ export function MenuCatalogClient({
                       >
                         <div className="relative aspect-[4/3] w-full overflow-hidden border border-espresso/10 bg-sand/50">
                           <img
-                            src={product.imageUrl}
+                            src={withBasePath(product.imageUrl)}
                             alt={product.name}
                             width={720}
                             height={540}

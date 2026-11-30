@@ -50,6 +50,7 @@ export function SiteHeader({ brandName = "noir." }: SiteHeaderProps) {
   // Проверяем наличие активной сессии при открытии меню, чтобы направлять сразу в /admin или /admin/login
   useEffect(() => {
     if (!open) return;
+    if (process.env.NEXT_PUBLIC_STATIC_EXPORT === "true") return;
     let active = true;
     fetch("/api/auth/me", { cache: "no-store" })
       .then((r) => (r.ok ? r.json() : null))

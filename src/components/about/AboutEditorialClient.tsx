@@ -3,6 +3,7 @@
 import { m, useReducedMotion, useScroll, useTransform } from "motion/react";
 import Link from "next/link";
 import { useRef } from "react";
+import { withBasePath } from "@/lib/assets";
 import type { AboutPageContent } from "@/lib/db/types";
 
 interface AboutEditorialClientProps {
@@ -63,7 +64,7 @@ export function AboutEditorialClient({ content }: AboutEditorialClientProps) {
               className="aspect-[4/3] w-full"
             >
               <img
-                src={content.extractionImageUrl}
+                src={withBasePath(content.extractionImageUrl)}
                 alt="Экстракция эспрессо NOIR COFFEE"
                 width={1280}
                 height={956}
@@ -81,7 +82,7 @@ export function AboutEditorialClient({ content }: AboutEditorialClientProps) {
           >
             <div className="aspect-[3/4] w-[84%] overflow-hidden border border-espresso/12 bg-sand/45 sm:w-[70%] lg:w-full">
               <img
-                src={content.baristaImageUrl}
+                src={withBasePath(content.baristaImageUrl)}
                 alt="Бариста NOIR за ручным проливом"
                 width={1080}
                 height={1446}
@@ -184,7 +185,7 @@ export function AboutEditorialClient({ content }: AboutEditorialClientProps) {
                 >
                   <div className="aspect-[16/10] w-full overflow-hidden border border-espresso/12 bg-sand/45">
                     <img
-                      src={item.url}
+                      src={withBasePath(item.url)}
                       alt={item.caption}
                       width={1200}
                       height={750}

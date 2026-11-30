@@ -3,6 +3,7 @@
 import { m, useReducedMotion, useScroll, useTransform } from "motion/react";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
+import { withBasePath, withBasePathSrcSet } from "@/lib/assets";
 import type {
   HomePageContent,
   PromotionRecord,
@@ -171,16 +172,20 @@ export function HomeExperience({
               <picture className="block h-full w-full">
                 <source
                   type="image/avif"
-                  srcSet="/images/hero/hero-cappuccino-desktop-1024.avif 1024w, /images/hero/hero-cappuccino-desktop-1680.avif 1680w"
+                  srcSet={withBasePathSrcSet(
+                    "/images/hero/hero-cappuccino-desktop-1024.avif 1024w, /images/hero/hero-cappuccino-desktop-1680.avif 1680w"
+                  )}
                   sizes="100vw"
                 />
                 <source
                   type="image/webp"
-                  srcSet="/images/hero/hero-cappuccino-desktop-1024.webp 1024w, /images/hero/hero-cappuccino-desktop.webp 1680w"
+                  srcSet={withBasePathSrcSet(
+                    "/images/hero/hero-cappuccino-desktop-1024.webp 1024w, /images/hero/hero-cappuccino-desktop.webp 1680w"
+                  )}
                   sizes="100vw"
                 />
                 <img
-                  src="/images/hero/hero-cappuccino-desktop.webp"
+                  src={withBasePath("/images/hero/hero-cappuccino-desktop.webp")}
                   width={1680}
                   height={1120}
                   alt="Капучино с латте-артом в керамической чашке на блюдце в направленном утреннем свете"
@@ -222,9 +227,12 @@ export function HomeExperience({
               <m.div style={{ scale: rightImgScale }} className="h-full w-full">
                 {secondaryLoaded && (
                   <picture className="block h-full w-full">
-                    <source type="image/avif" srcSet="/images/editorial/barista-desktop.avif" />
+                    <source
+                      type="image/avif"
+                      srcSet={withBasePathSrcSet("/images/editorial/barista-desktop.avif")}
+                    />
                     <img
-                      src={content.storyImageUrl}
+                      src={withBasePath(content.storyImageUrl)}
                       alt=""
                       width={1080}
                       height={1446}
@@ -412,11 +420,13 @@ export function HomeExperience({
           <picture className="absolute inset-0 block h-full w-full">
             <source
               type="image/avif"
-              srcSet="/images/hero/hero-cappuccino-mobile-640.avif 640w, /images/hero/hero-cappuccino-mobile-828.avif 828w"
+              srcSet={withBasePathSrcSet(
+                "/images/hero/hero-cappuccino-mobile-640.avif 640w, /images/hero/hero-cappuccino-mobile-828.avif 828w"
+              )}
               sizes="100vw"
             />
             <img
-              src="/images/hero/hero-cappuccino-mobile.webp"
+              src={withBasePath("/images/hero/hero-cappuccino-mobile.webp")}
               width={1080}
               height={1860}
               alt="Капучино с латте-артом в керамической чашке на блюдце в направленном утреннем свете"
@@ -473,7 +483,7 @@ export function HomeExperience({
             className="w-[84%] overflow-hidden border border-ivory/16 bg-sand/20"
           >
             <img
-              src="/images/hero/hero-cappuccino-mobile-640.webp"
+              src={withBasePath("/images/hero/hero-cappuccino-mobile-640.webp")}
               alt="Керамическая чашка капучино NOIR"
               width={640}
               height={480}
@@ -510,9 +520,12 @@ export function HomeExperience({
             className="ml-auto w-[86%] overflow-hidden border border-ivory/16 bg-noir/30"
           >
             <picture className="block aspect-[4/5] w-full">
-              <source type="image/avif" srcSet="/images/editorial/barista-mobile.avif" />
+              <source
+                type="image/avif"
+                srcSet={withBasePathSrcSet("/images/editorial/barista-mobile.avif")}
+              />
               <img
-                src="/images/editorial/barista-mobile.webp"
+                src={withBasePath("/images/editorial/barista-mobile.webp")}
                 alt="Бариста NOIR выполняет ручной пролив воронки"
                 width={640}
                 height={857}
@@ -570,7 +583,7 @@ export function HomeExperience({
             {homePromotion.coverImageUrl && (
               <div className="relative aspect-[16/10] w-full overflow-hidden lg:aspect-auto lg:min-h-[300px]">
                 <img
-                  src={homePromotion.coverImageUrl}
+                  src={withBasePath(homePromotion.coverImageUrl)}
                   alt={homePromotion.title}
                   width={720}
                   height={540}

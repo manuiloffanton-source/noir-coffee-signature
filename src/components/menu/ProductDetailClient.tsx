@@ -5,6 +5,7 @@ import { AnimatePresence, m, useReducedMotion } from "motion/react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useState } from "react";
+import { withBasePath } from "@/lib/assets";
 import type { PublicProductDTO } from "@/lib/db/types";
 
 interface ProductDetailClientProps {
@@ -63,7 +64,7 @@ export function ProductDetailClient({
             className="relative aspect-[4/3] w-full overflow-hidden border border-espresso/12 bg-sand/50 lg:sticky lg:top-[104px]"
           >
             <img
-              src={product.imageUrl}
+              src={withBasePath(product.imageUrl)}
               alt={product.name}
               width={960}
               height={720}
@@ -228,7 +229,7 @@ export function ProductDetailClient({
                   >
                     <div className="aspect-[4/3] overflow-hidden border border-espresso/10 bg-sand/40">
                       <img
-                        src={rel.imageUrl}
+                        src={withBasePath(rel.imageUrl)}
                         alt={rel.name}
                         width={480}
                         height={360}

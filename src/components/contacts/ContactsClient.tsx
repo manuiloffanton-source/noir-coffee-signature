@@ -3,6 +3,7 @@
 import { ArrowUpRight, Clock, MapPin, Phone } from "lucide-react";
 import { m, useReducedMotion } from "motion/react";
 import Link from "next/link";
+import { withBasePath } from "@/lib/assets";
 import type { ContactsPageContent, SiteSettingsRecord } from "@/lib/db/types";
 
 interface ContactsClientProps {
@@ -155,7 +156,7 @@ export function ContactsClient({ content, settings }: ContactsClientProps) {
             className="overflow-hidden border border-espresso/12 bg-sand/45"
           >
             <img
-              src={content.interiorImageUrl}
+              src={withBasePath(content.interiorImageUrl)}
               alt="Пространство кофейни NOIR COFFEE"
               width={1360}
               height={765}
