@@ -1,0 +1,20 @@
+# Зависимости и сборки
+/node_modules
+/.next
+/out
+
+# Переменные окружения и локальные секреты (НИКОГДА не коммитить)
+.env
+.env.*
+!.env.example
+.noir-session.key
+
+# Локальная база данных и пользовательские загрузки CMS
+/data
+/storage
+
+# Системные и логи
+.DS_Store
+*.tsbuildinfo
+next-env.d.ts
+npm-debug.log*

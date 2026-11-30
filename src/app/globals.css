@@ -1,0 +1,131 @@
+@import "tailwindcss";
+
+@theme inline {
+  /* === Утверждённая цветовая палитра NOIR === */
+  --color-ivory: #F4F0E7;
+  --color-sand: #DFD5C5;
+  --color-mocha: #92745B;
+  --color-mocha-ink: #6B513D;
+  --color-espresso: #34231C;
+  --color-noir: #141311;
+
+  /* === Утверждённая типографика === */
+  --font-serif: var(--font-cormorant), "Cormorant Garamond", Georgia, serif;
+  --font-sans: var(--font-manrope), "Manrope", -apple-system, BlinkMacSystemFont, sans-serif;
+}
+
+:root {
+  --bg-ivory: #F4F0E7;
+  --bg-sand: #DFD5C5;
+  --accent-mocha: #92745B;
+  --accent-mocha-ink: #6B513D;
+  --ink-espresso: #34231C;
+  --ink-noir: #141311;
+  --hairline: rgba(52, 35, 28, 0.12);
+  --hairline-strong: rgba(52, 35, 28, 0.2);
+
+  --ease-noir: cubic-bezier(0.22, 1, 0.36, 1);
+  --duration-fast: 240ms;
+  --duration-base: 400ms;
+}
+
+html {
+  background-color: var(--bg-ivory);
+  color: var(--ink-noir);
+  scroll-behavior: smooth;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+}
+
+body {
+  position: relative;
+  background-color: var(--bg-ivory);
+  color: var(--ink-noir);
+  font-family: var(--font-sans);
+  overflow-x: clip;
+  min-height: 100svh;
+}
+
+/* Деликатная текстура хлопковой бумаги */
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 45;
+  pointer-events: none;
+  opacity: 0.022;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  background-size: 180px 180px;
+}
+
+::selection {
+  background-color: var(--ink-espresso);
+  color: var(--bg-ivory);
+}
+
+.hero-shell {
+  min-height: 100svh;
+}
+
+@supports (min-height: 100dvh) {
+  .hero-shell {
+    min-height: 100dvh;
+  }
+}
+
+@media (min-width: 1024px) {
+  .hero-shell {
+    height: 100svh;
+    min-height: 660px;
+  }
+}
+
+/* === Фирменный CSS hover/active для кнопок NOIR === */
+.noir-cta {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  border-radius: 2px;
+  transition:
+    transform var(--duration-fast) var(--ease-noir),
+    color var(--duration-base) var(--ease-noir);
+}
+
+.noir-cta::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background-color: var(--ink-espresso);
+  transform: translateX(-101%);
+  transition: transform 440ms var(--ease-noir);
+}
+
+.noir-cta:hover::before,
+.noir-cta:focus-visible::before {
+  transform: translateX(0);
+}
+
+.noir-cta:active {
+  transform: scale(0.985);
+}
+
+/* Скрытие полосы прокрутки внутри горизонтальной ленты категорий мобильного меню */
+.no-scrollbar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  .noir-cta,
+  .noir-cta::before {
+    transition: none !important;
+  }
+}
