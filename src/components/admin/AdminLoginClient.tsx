@@ -5,6 +5,12 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { m } from "motion/react";
 import { Lock, ArrowLeft, CheckCircle2, AlertCircle } from "lucide-react";
+import {
+  IS_STATIC_EXPORT,
+  loginStaticAdmin,
+  STATIC_DEMO_DEFAULT_PASS,
+  STATIC_DEMO_EMAIL,
+} from "@/lib/staticCmsStore";
 
 export function AdminLoginClient({ dbDriver }: { dbDriver: "sqlite" | "supabase" }) {
   const router = useRouter();
@@ -20,6 +26,18 @@ export function AdminLoginClient({ dbDriver }: { dbDriver: "sqlite" | "supabase"
     setError(null);
     setRecoverInfo(null);
     setLoading(true);
+
+    if (IS_STATIC_EXPORT) {
+      const ok = loginStaticAdmin(email, password);
+      if (!ok) {
+        setError("Неверный логин или пароль. Используйте данные, указанные ниже.");
+        setLoading(false);
+        return;
+      }
+      router.push("/admin");
+      router.refresh();
+      return;
+    }
 
     try {
       const res = await fetch("/api/auth/login", {
@@ -45,6 +63,14 @@ export function AdminLoginClient({ dbDriver }: { dbDriver: "sqlite" | "supabase"
     e.preventDefault();
     setError(null);
     setRecoverInfo(null);
+
+    if (IS_STATIC_EXPORT) {
+      setRecoverInfo(
+        `Для входа в демонстрационную панель используйте логин ${STATIC_DEMO_EMAIL} и пароль ${STATIC_DEMO_DEFAULT_PASS} (указаны в карточке ниже).`
+      );
+      return;
+    }
+
     setLoading(true);
     try {
       const res = await fetch("/api/auth/recover", {
@@ -68,6 +94,12 @@ export function AdminLoginClient({ dbDriver }: { dbDriver: "sqlite" | "supabase"
     }
   }
 
+  function fillDemoCredentials() {
+    setEmail(STATIC_DEMO_EMAIL);
+    setPassword(STATIC_DEMO_DEFAULT_PASS);
+    setError(null);
+  }
+
   return (
     <div className="min-h-screen flex flex-col justify-between px-4 py-6 sm:px-6 lg:px-10 bg-[#F5F2EC]">
       <div className="max-w-md w-full mx-auto flex items-center justify-between pt-2">
@@ -79,14 +111,18 @@ export function AdminLoginClient({ dbDriver }: { dbDriver: "sqlite" | "supabase"
           На сайт NOIR
         </Link>
         <span className="text-[11px] uppercase tracking-[0.2em] text-[#8A8073]">
-          {dbDriver === "supabase" ? "Cloud DB" : "Local SQLite"}
+          {IS_STATIC_EXPORT
+            ? "Browser CMS"
+            : dbDriver === "supabase"
+              ? "Cloud DB"
+              : "Local SQLite"}
         </span>
       </div>
 
       <m.div
-        initial={{ opacity: 0, y: 16 }}
+        initial={{ opacity: 0.9, y: 12 }}
         animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
+        transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
         className="max-w-md w-full mx-auto my-8 bg-white border border-[#E4DFD5] p-6 sm:p-9 shadow-[0_24px_60px_-32px_rgba(20,20,20,0.16)]"
       >
         <div className="flex items-center gap-2.5 text-[11px] uppercase tracking-[0.22em] text-[#7A6F63] mb-3">
@@ -129,7 +165,7 @@ export function AdminLoginClient({ dbDriver }: { dbDriver: "sqlite" | "supabase"
               htmlFor="admin-email"
               className="block text-[11px] uppercase tracking-[0.18em] text-[#5D554B] mb-1.5"
             >
-              Email администратора
+              Логин (Email)
             </label>
             <input
               id="admin-email"
@@ -138,7 +174,7 @@ export function AdminLoginClient({ dbDriver }: { dbDriver: "sqlite" | "supabase"
               autoComplete="username"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              placeholder="manager@noir-coffee.example"
+              placeholder={STATIC_DEMO_EMAIL}
               className="w-full h-11 px-3.5 bg-[#FAF8F4] border border-[#DDD6C9] text-sm text-[#141414] placeholder:text-[#9D9386] focus:outline-none focus:border-[#141414]"
             />
           </div>
@@ -158,7 +194,7 @@ export function AdminLoginClient({ dbDriver }: { dbDriver: "sqlite" | "supabase"
                 autoComplete="current-password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                placeholder="••••••••••••"
+                placeholder="••••••••"
                 className="w-full h-11 px-3.5 bg-[#FAF8F4] border border-[#DDD6C9] text-sm text-[#141414] placeholder:text-[#9D9386] focus:outline-none focus:border-[#141414]"
               />
             </div>
@@ -177,7 +213,35 @@ export function AdminLoginClient({ dbDriver }: { dbDriver: "sqlite" | "supabase"
           </button>
         </form>
 
-        <div className="mt-6 pt-5 border-t border-[#ECE7DD] flex items-center justify-between text-xs text-[#6B6257]">
+        {/* Данные доступа для заказчика */}
+        <div className="mt-6 border border-[#DFD8CA] bg-[#FAF8F4] p-4">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-[10.5px] font-medium uppercase tracking-[0.18em] text-[#6B5A45]">
+              Данные для входа (заказчику)
+            </span>
+            {!recoverMode && (
+              <button
+                type="button"
+                onClick={fillDemoCredentials}
+                className="text-[10.5px] uppercase tracking-[0.14em] underline underline-offset-4 text-[#141414] hover:text-[#6B5A45] cursor-pointer"
+              >
+                Подставить
+              </button>
+            )}
+          </div>
+          <div className="mt-2 space-y-1 text-xs sm:text-sm text-[#141414]">
+            <div>
+              <span className="text-[#6B6257]">Логин: </span>
+              <code className="font-mono font-medium select-all">{STATIC_DEMO_EMAIL}</code>
+            </div>
+            <div>
+              <span className="text-[#6B6257]">Пароль: </span>
+              <code className="font-mono font-medium select-all">{STATIC_DEMO_DEFAULT_PASS}</code>
+            </div>
+          </div>
+        </div>
+
+        <div className="mt-5 pt-4 border-t border-[#ECE7DD] flex items-center justify-between text-xs text-[#6B6257]">
           <button
             type="button"
             onClick={() => {

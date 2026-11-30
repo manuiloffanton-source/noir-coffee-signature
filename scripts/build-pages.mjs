@@ -50,7 +50,7 @@ for (const rel of [
   fs.writeFileSync(filePath, src, "utf8");
 }
 
-// Для /admin запекаем полноценную рабочую CMS с предзагруженными данными (сохранение в localStorage)
+// Для /admin запекаем полноценную рабочую CMS (проверка входа выполняется на клиенте через localStorage)
 const adminPagePath = path.join(stageDir, "src/app/admin/page.tsx");
 let adminSrc = fs.readFileSync(adminPagePath, "utf8");
 adminSrc = adminSrc
@@ -59,53 +59,21 @@ adminSrc = adminSrc
   .replace(/import \{ getCurrentAdminSession \} from "@\/lib\/auth\/session";\n?/g, "")
   .replace(
     /const session = await getCurrentAdminSession\(\);\n\s*if \(!session\) \{\n\s*redirect\("\/admin\/login"\);\n\s*\}/g,
-    `const session = { userId: "browser-owner", email: "owner@noir.coffee", role: "owner" as const, exp: 0 };`
+    `const session = { userId: "browser-owner", email: "noir@demo.ru", role: "owner" as const, exp: 0 };`
   );
 fs.writeFileSync(adminPagePath, adminSrc, "utf8");
 
-// Для /admin/login делаем прямой вход в рабочую браузерную CMS (/admin)
-const staticLoginPage = `import Link from "next/link";
-import { Lock, ArrowRight, ArrowLeft } from "lucide-react";
+// Для /admin/login сохраняем настоящую форму входа <AdminLoginClient /> в статическом виде
+const loginPagePath = path.join(stageDir, "src/app/admin/login/page.tsx");
+const staticLoginPage = `import { AdminLoginClient } from "@/components/admin/AdminLoginClient";
 
 export const dynamic = "force-static";
 
 export default function AdminStaticLoginPage() {
-  return (
-    <div className="min-h-screen flex flex-col justify-center items-center px-4 py-12 bg-[#F5F2EC] text-[#141414]">
-      <div className="max-w-md w-full bg-white border border-[#E4DFD5] p-7 sm:p-9 shadow-[0_24px_60px_-32px_rgba(20,20,20,0.16)]">
-        <div className="flex items-center gap-2 text-[11px] uppercase tracking-[0.22em] text-[#7A6F63] mb-3">
-          <Lock className="w-3.5 h-3.5" />
-          <span>NOIR Management · Browser CMS</span>
-        </div>
-        <h1 className="font-serif text-3xl sm:text-4xl text-[#141414] leading-tight">
-          Открыть админ-панель
-        </h1>
-        <p className="mt-3 text-sm text-[#5D554B] leading-relaxed">
-          На GitHub Pages включена интерактивная CMS на базе браузерного хранилища: вы можете
-          редактировать позиции меню, цены, категории, акции, тексты и загружать фото прямо здесь.
-        </p>
-        <div className="mt-6 flex flex-col gap-3">
-          <Link
-            href="/admin"
-            className="h-11 px-5 bg-[#141414] text-[#F5F2EC] text-xs uppercase tracking-[0.18em] inline-flex items-center justify-between hover:bg-[#2B2723]"
-          >
-            <span>Перейти в панель управления</span>
-            <ArrowRight className="w-4 h-4" />
-          </Link>
-          <Link
-            href="/"
-            className="h-11 px-5 border border-[#DDD6C9] bg-[#FAF8F4] text-[#141414] text-xs uppercase tracking-[0.18em] inline-flex items-center gap-2 hover:border-[#141414]"
-          >
-            <ArrowLeft className="w-3.5 h-3.5" />
-            На главную
-          </Link>
-        </div>
-      </div>
-    </div>
-  );
+  return <AdminLoginClient dbDriver="sqlite" />;
 }
 `;
-fs.writeFileSync(path.join(stageDir, "src/app/admin/login/page.tsx"), staticLoginPage, "utf8");
+fs.writeFileSync(loginPagePath, staticLoginPage, "utf8");
 
 try {
   execSync("npx next build", {

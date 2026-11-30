@@ -146,7 +146,3 @@ body::before {
   width: max-content;
   animation: noir-marquee 34s linear infinite;
 }
-
-.noir-marquee-wrap:hover .noir-marquee-track {
-  animation-play-state: paused;
-}

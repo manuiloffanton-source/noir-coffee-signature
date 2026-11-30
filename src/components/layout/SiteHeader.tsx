@@ -6,7 +6,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { ScrollProgressBar } from "@/components/motion/ScrollProgressBar";
-import { IS_STATIC_EXPORT } from "@/lib/staticCmsStore";
+import { IS_STATIC_EXPORT, isStaticAdminAuthenticated } from "@/lib/staticCmsStore";
 
 interface NavLinkItem {
   href: string;
@@ -37,7 +37,7 @@ interface SiteHeaderProps {
 export function SiteHeader({ brandName = "noir." }: SiteHeaderProps) {
   const pathname = usePathname() || "/";
   const [open, setOpen] = useState(false);
-  const [adminHref, setAdminHref] = useState(IS_STATIC_EXPORT ? "/admin" : "/admin/login");
+  const [adminHref, setAdminHref] = useState("/admin/login");
 
   const toggleBtnRef = useRef<HTMLButtonElement | null>(null);
   const drawerRef = useRef<HTMLElement | null>(null);
@@ -52,7 +52,10 @@ export function SiteHeader({ brandName = "noir." }: SiteHeaderProps) {
   // Проверяем наличие активной сессии при открытии меню, чтобы направлять сразу в /admin или /admin/login
   useEffect(() => {
     if (!open) return;
-    if (process.env.NEXT_PUBLIC_STATIC_EXPORT === "true") return;
+    if (IS_STATIC_EXPORT) {
+      setAdminHref(isStaticAdminAuthenticated() ? "/admin" : "/admin/login");
+      return;
+    }
     let active = true;
     fetch("/api/auth/me", { cache: "no-store" })
       .then((r) => (r.ok ? r.json() : null))

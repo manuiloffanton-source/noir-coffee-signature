@@ -43,6 +43,75 @@ export const IS_STATIC_EXPORT =
 
 export const STATIC_CMS_STORAGE_KEY = "noir_signature_cms_v1";
 export const STATIC_CMS_EVENT = "noir-cms-updated";
+export const STATIC_AUTH_KEY = "noir_static_admin_session_v1";
+export const STATIC_CRED_KEY = "noir_static_admin_pass_v1";
+export const STATIC_DEMO_EMAIL = "noir@demo.ru";
+export const STATIC_DEMO_DEFAULT_PASS = "noirnoir";
+
+export function isStaticAdminAuthenticated(): boolean {
+  if (typeof window === "undefined") return false;
+  try {
+    return window.localStorage.getItem(STATIC_AUTH_KEY) === STATIC_DEMO_EMAIL;
+  } catch {
+    return false;
+  }
+}
+
+export function loginStaticAdmin(email: string, password: string): boolean {
+  if (typeof window === "undefined") return false;
+  const cleanEmail = email.trim().toLowerCase();
+  let expectedPass = STATIC_DEMO_DEFAULT_PASS;
+  try {
+    expectedPass =
+      window.localStorage.getItem(STATIC_CRED_KEY) || STATIC_DEMO_DEFAULT_PASS;
+  } catch {
+    // fallback
+  }
+  if (cleanEmail === STATIC_DEMO_EMAIL && password === expectedPass) {
+    try {
+      window.localStorage.setItem(STATIC_AUTH_KEY, STATIC_DEMO_EMAIL);
+    } catch {
+      // ignore
+    }
+    return true;
+  }
+  return false;
+}
+
+export function logoutStaticAdmin() {
+  if (typeof window === "undefined") return;
+  try {
+    window.localStorage.removeItem(STATIC_AUTH_KEY);
+  } catch {
+    // ignore
+  }
+}
+
+export function changeStaticAdminPassword(
+  currentPassword: string,
+  newPassword: string
+): { ok: boolean; error?: string } {
+  if (typeof window === "undefined") return { ok: false, error: "Недоступно" };
+  let expectedPass = STATIC_DEMO_DEFAULT_PASS;
+  try {
+    expectedPass =
+      window.localStorage.getItem(STATIC_CRED_KEY) || STATIC_DEMO_DEFAULT_PASS;
+  } catch {
+    // fallback
+  }
+  if (currentPassword !== expectedPass) {
+    return { ok: false, error: "Текущий пароль указан неверно." };
+  }
+  if (newPassword.length < 8) {
+    return { ok: false, error: "Новый пароль должен быть не короче 8 символов." };
+  }
+  try {
+    window.localStorage.setItem(STATIC_CRED_KEY, newPassword);
+  } catch {
+    return { ok: false, error: "Не удалось сохранить пароль в браузере." };
+  }
+  return { ok: true };
+}
 
 export interface StaticCmsState {
   categories: CategoryRecord[];
@@ -257,7 +326,7 @@ export function getStaticAdminBootstrap(
     dbDriver: "sqlite",
     adminUser: {
       userId: "browser-owner",
-      email: "owner@noir.coffee",
+      email: STATIC_DEMO_EMAIL,
       role: "owner",
       exp: 0,
     },

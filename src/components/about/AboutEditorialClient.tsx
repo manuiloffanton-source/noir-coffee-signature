@@ -20,7 +20,6 @@ interface AboutEditorialClientProps {
  */
 export function AboutEditorialClient({ content: initialContent }: AboutEditorialClientProps) {
   const [content, setContent] = useState(initialContent);
-  const [selectedMaterial, setSelectedMaterial] = useState<string | null>(null);
   const reduceMotion = useReducedMotion();
   const heroPhotoRef = useRef<HTMLDivElement | null>(null);
 
@@ -169,54 +168,17 @@ export function AboutEditorialClient({ content: initialContent }: AboutEditorial
             </p>
           </div>
 
-          {/* Натуральные материалы (интерактивный фильтр галереи) */}
-          <div className="mt-6 flex flex-wrap gap-2">
-            <button
-              type="button"
-              onClick={() => setSelectedMaterial(null)}
-              className={`cursor-pointer border px-3.5 py-1.5 text-[11px] uppercase tracking-[0.16em] transition-colors ${
-                selectedMaterial === null
-                  ? "border-noir bg-noir text-ivory"
-                  : "border-espresso/14 bg-sand/35 text-espresso hover:border-espresso/45"
-              }`}
-            >
-              Все фактуры
-            </button>
-            {content.materials.map((mat) => {
-              const active = selectedMaterial === mat;
-              return (
-                <button
-                  key={mat}
-                  type="button"
-                  onClick={() => setSelectedMaterial(active ? null : mat)}
-                  className={`cursor-pointer border px-3.5 py-1.5 text-[11px] uppercase tracking-[0.16em] transition-colors ${
-                    active
-                      ? "border-noir bg-noir text-ivory"
-                      : "border-espresso/14 bg-sand/35 text-espresso hover:border-espresso/45"
-                  }`}
-                >
-                  {mat}
-                </button>
-              );
-            })}
-          </div>
-
           {/* Асимметричная журнальная галерея зала */}
           <div className="mt-10 grid grid-cols-1 gap-8 md:grid-cols-12">
             {content.galleryImages.map((item, idx) => {
               const spanClass =
                 idx === 0 || idx === 3 ? "md:col-span-7" : "md:col-span-5";
-              const dimmed =
-                selectedMaterial !== null &&
-                !item.material.toLowerCase().includes(selectedMaterial.split(" ")[0].toLowerCase()) &&
-                !selectedMaterial.toLowerCase().includes(item.material.split(" ")[0].toLowerCase());
 
               return (
                 <m.figure
                   key={`${item.url}-${idx}`}
                   initial={reduceMotion ? false : { opacity: 0.9, y: 16 }}
-                  whileInView={{ opacity: dimmed ? 0.35 : 1, y: 0 }}
-                  animate={{ opacity: dimmed ? 0.35 : 1 }}
+                  whileInView={{ opacity: 1, y: 0 }}
                   viewport={{ once: true, amount: 0.15 }}
                   transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
                   className={spanClass}

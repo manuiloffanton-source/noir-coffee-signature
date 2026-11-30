@@ -5,12 +5,10 @@ import {
   m,
   useMotionValue,
   useReducedMotion,
-  useScroll,
   useSpring,
-  useTransform,
 } from "motion/react";
 import Link from "next/link";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { withBasePath, withBasePathSrcSet } from "@/lib/assets";
 import type {
   HomePageContent,
@@ -154,7 +152,6 @@ export function HomeExperience({
   const [glarePos, setGlarePos] = useState({ x: 50, y: 45 });
 
   const reduceMotion = useReducedMotion();
-  const cinemaStageRef = useRef<HTMLDivElement | null>(null);
 
   // Живая синхронизация с клиентской CMS на GitHub Pages
   useEffect(() => {
@@ -195,23 +192,6 @@ export function HomeExperience({
     pointerY.set(0);
     setGlarePos({ x: 50, y: 45 });
   }
-
-  // Акт II (Desktop): полноэкранный Letterbox-переход на scrollYProgress
-  const { scrollYProgress } = useScroll({
-    target: cinemaStageRef,
-    offset: ["start start", "end end"],
-  });
-
-  const frameClip = useTransform(
-    scrollYProgress,
-    [0, 0.45, 0.9],
-    ["inset(12% 14% 12% 14%)", "inset(4% 4% 4% 4%)", "inset(0% 0% 0% 0%)"]
-  );
-  const photoScale = useTransform(scrollYProgress, [0, 0.5, 1], [1.14, 1.04, 1]);
-  const espressoVeil = useTransform(scrollYProgress, [0.15, 0.65], [0.22, 0.68]);
-  const manifestoOpacity = useTransform(scrollYProgress, [0.22, 0.52, 0.85], [0, 1, 1]);
-  const manifestoY = useTransform(scrollYProgress, [0.22, 0.6], [36, 0]);
-  const hairlineScale = useTransform(scrollYProgress, [0.35, 0.72], [0, 1]);
 
   const currentMoodMeta =
     MOOD_PROFILES.find((mItem) => mItem.id === activeMood) ?? MOOD_PROFILES[0];
@@ -504,61 +484,44 @@ export function HomeExperience({
       </section>
 
       {/* =====================================================================
-          АКТ II (DESKTOP): Полноэкранный Letterbox Scroll-переход (useScroll)
+          АКТ II: Чистый финальный editorial-кадр NOIR без scroll-анимации
          ===================================================================== */}
-      <div
-        ref={cinemaStageRef}
-        className={reduceMotion ? "hidden" : "relative hidden h-[175svh] bg-ivory lg:block"}
+      <section
+        aria-label="Ритуал тишины NOIR"
+        className="relative flex min-h-[68svh] w-full items-center justify-center overflow-hidden bg-espresso text-ivory lg:min-h-[82svh]"
       >
-        <section
-          aria-label="Кинематографический переход NOIR"
-          className="sticky top-0 flex h-svh w-full items-center justify-center overflow-hidden bg-espresso text-ivory"
-        >
-          <m.div
-            style={{ clipPath: frameClip }}
-            className="absolute inset-0 overflow-hidden bg-noir"
-          >
-            <m.img
-              src={withBasePath(content.storyImageUrl)}
-              alt=""
-              width={1080}
-              height={1446}
-              loading="lazy"
-              decoding="async"
-              style={{ scale: photoScale }}
-              className="h-full w-full object-cover object-center"
-            />
-            <m.div
-              aria-hidden="true"
-              style={{ opacity: espressoVeil }}
-              className="absolute inset-0 bg-noir"
-            />
-          </m.div>
+        <div className="absolute inset-0 overflow-hidden bg-noir">
+          <img
+            src={withBasePath(content.storyImageUrl)}
+            alt=""
+            width={1080}
+            height={1446}
+            loading="lazy"
+            decoding="async"
+            className="h-full w-full object-cover object-center"
+          />
+          <div aria-hidden="true" className="absolute inset-0 bg-noir/55" />
+        </div>
 
-          <m.div
-            style={{ opacity: manifestoOpacity, y: manifestoY }}
-            className="relative z-10 mx-auto max-w-[920px] px-10 text-center"
-          >
-            <p className="text-[11px] font-medium uppercase tracking-[0.34em] text-sand">
-              {content.storyEyebrow}
-            </p>
-            <p className="mt-4 font-serif text-[clamp(3.2rem,5.8vw,5.4rem)] font-normal leading-[0.98] tracking-[-0.025em] text-ivory">
-              {content.storyTitleLine1}{" "}
-              <span className="block italic text-sand">{content.storyTitleLine2}</span>
-            </p>
-            <m.div
-              style={{ scaleX: hairlineScale }}
-              className="mx-auto mt-7 h-px w-48 origin-center bg-ivory/45"
-              aria-hidden="true"
-            />
-            <div className="mt-5 flex items-center justify-center gap-8 text-[11px] uppercase tracking-[0.24em] text-ivory/75">
-              <span>{content.storyCaptionLeft}</span>
-              <span>·</span>
-              <span>{content.storyCaptionRight}</span>
-            </div>
-          </m.div>
-        </section>
-      </div>
+        <div className="relative z-10 mx-auto max-w-[920px] px-6 py-20 text-center sm:px-10">
+          <p className="text-[11px] font-medium uppercase tracking-[0.34em] text-sand">
+            {content.storyEyebrow}
+          </p>
+          <p className="mt-4 font-serif text-[clamp(2.6rem,5.8vw,5.4rem)] font-normal leading-[0.98] tracking-[-0.025em] text-ivory">
+            {content.storyTitleLine1}{" "}
+            <span className="block italic text-sand">{content.storyTitleLine2}</span>
+          </p>
+          <div
+            className="mx-auto mt-7 h-px w-48 bg-ivory/45"
+            aria-hidden="true"
+          />
+          <div className="mt-5 flex flex-wrap items-center justify-center gap-4 text-[11px] uppercase tracking-[0.24em] text-ivory/75 sm:gap-8">
+            <span>{content.storyCaptionLeft}</span>
+            <span>·</span>
+            <span>{content.storyCaptionRight}</span>
+          </div>
+        </div>
+      </section>
 
       {/* =====================================================================
           АКТ II (ВСЕ ЭКРАНЫ): Интерактивная галерея «Три ритуала NOIR»

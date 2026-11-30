@@ -5,7 +5,12 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { m } from "motion/react";
 import { adminApiRequest } from "@/lib/adminClientApi";
-import { getStaticAdminBootstrap, IS_STATIC_EXPORT } from "@/lib/staticCmsStore";
+import {
+  getStaticAdminBootstrap,
+  IS_STATIC_EXPORT,
+  isStaticAdminAuthenticated,
+  logoutStaticAdmin,
+} from "@/lib/staticCmsStore";
 import {
   LayoutDashboard,
   Coffee,
@@ -47,6 +52,7 @@ export function AdminDashboardShell({
   const [data, setData] = useState<AdminDashboardBootstrap>(initialData);
   const [activeTab, setActiveTab] = useState<AdminTabId>("overview");
   const [toast, setToast] = useState<{ msg: string; isError: boolean } | null>(null);
+  const [authChecked, setAuthChecked] = useState(!IS_STATIC_EXPORT);
 
   function notify(msg: string, isError = false) {
     setToast({ msg, isError });
@@ -57,8 +63,13 @@ export function AdminDashboardShell({
 
   useEffect(() => {
     if (!IS_STATIC_EXPORT) return;
+    if (!isStaticAdminAuthenticated()) {
+      router.replace("/admin/login");
+      return;
+    }
     setData(getStaticAdminBootstrap(initialData));
-  }, [initialData]);
+    setAuthChecked(true);
+  }, [initialData, router]);
 
   async function refreshAll() {
     if (IS_STATIC_EXPORT) {
@@ -116,12 +127,17 @@ export function AdminDashboardShell({
 
   async function handleLogout() {
     if (IS_STATIC_EXPORT) {
-      router.push("/");
+      logoutStaticAdmin();
+      router.push("/admin/login");
       return;
     }
     await fetch("/api/auth/logout", { method: "POST" });
     router.push("/admin/login");
     router.refresh();
+  }
+
+  if (!authChecked) {
+    return <div className="min-h-screen bg-[#F5F2EC]" />;
   }
 
   return (
