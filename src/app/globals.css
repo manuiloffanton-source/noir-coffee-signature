@@ -125,7 +125,28 @@ body::before {
     scroll-behavior: auto;
   }
   .noir-cta,
-  .noir-cta::before {
+  .noir-cta::before,
+  .noir-marquee-track {
     transition: none !important;
+    animation: none !important;
   }
+}
+
+@keyframes noir-marquee {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+.noir-marquee-track {
+  display: flex;
+  width: max-content;
+  animation: noir-marquee 34s linear infinite;
+}
+
+.noir-marquee-wrap:hover .noir-marquee-track {
+  animation-play-state: paused;
 }

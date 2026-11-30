@@ -5,6 +5,8 @@ import { AnimatePresence, m } from "motion/react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
+import { ScrollProgressBar } from "@/components/motion/ScrollProgressBar";
+import { IS_STATIC_EXPORT } from "@/lib/staticCmsStore";
 
 interface NavLinkItem {
   href: string;
@@ -35,7 +37,7 @@ interface SiteHeaderProps {
 export function SiteHeader({ brandName = "noir." }: SiteHeaderProps) {
   const pathname = usePathname() || "/";
   const [open, setOpen] = useState(false);
-  const [adminHref, setAdminHref] = useState("/admin/login");
+  const [adminHref, setAdminHref] = useState(IS_STATIC_EXPORT ? "/admin" : "/admin/login");
 
   const toggleBtnRef = useRef<HTMLButtonElement | null>(null);
   const drawerRef = useRef<HTMLElement | null>(null);
@@ -177,6 +179,7 @@ export function SiteHeader({ brandName = "noir." }: SiteHeaderProps) {
             </button>
           </div>
         </div>
+        <ScrollProgressBar />
       </header>
 
       <AnimatePresence>
@@ -311,19 +314,28 @@ export function SiteHeader({ brandName = "noir." }: SiteHeaderProps) {
                   Кофе с характером. Пространство, где можно замедлиться.
                 </p>
 
-                <div className="flex items-center justify-between gap-4">
+                <div className="flex flex-col gap-3">
                   <Link
                     href={adminHref}
                     onClick={() => setOpen(false)}
-                    className="inline-flex min-h-[36px] items-center gap-2 text-[11px] font-medium uppercase tracking-[0.18em] text-espresso/62 transition-colors hover:text-noir focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-espresso/50"
+                    className="group flex min-h-[48px] items-center justify-between border border-espresso/18 bg-sand/30 px-4 text-[11px] font-medium uppercase tracking-[0.18em] text-noir transition-colors hover:border-noir hover:bg-sand/55 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-espresso/50"
                   >
-                    <Lock className="h-3.5 w-3.5 text-mocha-ink" aria-hidden="true" />
-                    <span>Администрирование</span>
+                    <span className="inline-flex items-center gap-2.5">
+                      <Lock className="h-3.5 w-3.5 text-mocha-ink" aria-hidden="true" />
+                      <span>Админ-панель CMS</span>
+                    </span>
+                    <span
+                      aria-hidden="true"
+                      className="text-mocha-ink transition-transform duration-300 group-hover:translate-x-1"
+                    >
+                      →
+                    </span>
                   </Link>
 
-                  <span className="text-[10.5px] tracking-[0.12em] text-espresso/55">
-                    Signature Edition
-                  </span>
+                  <div className="flex items-center justify-between text-[10.5px] tracking-[0.12em] text-espresso/60">
+                    <span>{IS_STATIC_EXPORT ? "Browser CMS активна" : "Защищённый вход"}</span>
+                    <span>Signature Edition</span>
+                  </div>
                 </div>
               </div>
             </m.aside>

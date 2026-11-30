@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { Eye, EyeOff, Plus, Trash2, Edit3, Check, AlertCircle } from "lucide-react";
+import { adminApiRequest } from "@/lib/adminClientApi";
 import { slugifyRu } from "@/lib/slugify";
 import type { CategoryWithCount, MediaAssetWithUsage } from "./types";
 
@@ -68,15 +69,14 @@ export function AdminCategoriesTab({
     };
 
     try {
-      const res = await fetch(
+      const res = await adminApiRequest(
         editingId ? `/api/admin/categories/${editingId}` : "/api/admin/categories",
         {
           method: editingId ? "PATCH" : "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(payload),
+          body: payload,
         }
       );
-      const data = (await res.json()) as { error?: string };
+      const data = res.data as { error?: string };
       if (!res.ok) {
         setFormError(data.error ?? "Не удалось сохранить категорию.");
         setSaving(false);
@@ -93,10 +93,9 @@ export function AdminCategoriesTab({
   }
 
   async function toggleVisibility(cat: CategoryWithCount) {
-    const res = await fetch(`/api/admin/categories/${cat.id}`, {
+    const res = await adminApiRequest(`/api/admin/categories/${cat.id}`, {
       method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ isVisible: !cat.isVisible }),
+      body: { isVisible: !cat.isVisible },
     });
     if (res.ok) {
       onNotify(cat.isVisible ? "Категория скрыта с витрины." : "Категория снова видна.");
@@ -108,10 +107,10 @@ export function AdminCategoriesTab({
 
   async function handleDelete(catId: string, reassignTo?: string) {
     const query = reassignTo ? `?reassignTo=${encodeURIComponent(reassignTo)}` : "";
-    const res = await fetch(`/api/admin/categories/${catId}${query}`, {
+    const res = await adminApiRequest(`/api/admin/categories/${catId}${query}`, {
       method: "DELETE",
     });
-    const data = (await res.json()) as { error?: string; productsCount?: number };
+    const data = res.data as { error?: string; productsCount?: number };
     if (res.status === 409) {
       setConflictDeleteId(catId);
       setConflictMessage(

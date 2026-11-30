@@ -11,6 +11,11 @@ import type {
   PromotionRecord,
   PublicProductDTO,
 } from "@/lib/db/types";
+import {
+  getStaticPublicMenu,
+  IS_STATIC_EXPORT,
+  STATIC_CMS_EVENT,
+} from "@/lib/staticCmsStore";
 
 interface MenuCatalogClientProps {
   categories: CategoryRecord[];
@@ -27,21 +32,42 @@ const STORAGE_SCROLL_KEY = "noir_menu_scroll_y";
  * - Desktop: sticky боковая панель категорий слева + витрина сезонных акций + 3-колоночный каталог.
  * - Сохраняет категорию и поиск в URL (?category=&q=) и позицию прокрутки при возврате из /menu/[slug].
  */
+type QuickBadgeFilter = "all" | "hit" | "new" | "seasonal" | "promo";
+
 export function MenuCatalogClient({
-  categories,
-  products,
-  promotions,
+  categories: initialCategories,
+  products: initialProducts,
+  promotions: initialPromotions,
 }: MenuCatalogClientProps) {
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const reduceMotion = useReducedMotion();
 
+  const [categories, setCategories] = useState(initialCategories);
+  const [products, setProducts] = useState(initialProducts);
+  const [promotions, setPromotions] = useState(initialPromotions);
+
+  useEffect(() => {
+    if (!IS_STATIC_EXPORT) return;
+    const sync = () => {
+      const next = getStaticPublicMenu();
+      setCategories(next.categories);
+      setProducts(next.products);
+      setPromotions(next.promotions);
+    };
+    sync();
+    window.addEventListener(STATIC_CMS_EVENT, sync);
+    return () => window.removeEventListener(STATIC_CMS_EVENT, sync);
+  }, []);
+
   const initialCategory = searchParams.get("category") ?? "all";
   const initialQuery = searchParams.get("q") ?? "";
 
   const [selectedCategory, setSelectedCategory] = useState<string>(initialCategory);
   const [searchQuery, setSearchQuery] = useState<string>(initialQuery);
+  const [badgeFilter, setBadgeFilter] = useState<QuickBadgeFilter>("all");
+  const [cardVariantMap, setCardVariantMap] = useState<Record<string, string>>({});
 
   // Синхронизируем состояние с URL при навигации «Назад»
   useEffect(() => {
@@ -97,6 +123,10 @@ export function MenuCatalogClient({
       if (selectedCategory !== "all" && p.categorySlug !== selectedCategory) {
         return false;
       }
+      if (badgeFilter === "hit" && !p.isHit) return false;
+      if (badgeFilter === "new" && !p.isNew) return false;
+      if (badgeFilter === "seasonal" && !p.isSeasonal) return false;
+      if (badgeFilter === "promo" && !p.activePromotion) return false;
       if (!q) return true;
       return (
         p.name.toLowerCase().includes(q) ||
@@ -104,7 +134,18 @@ export function MenuCatalogClient({
         p.ingredients.toLowerCase().includes(q)
       );
     });
-  }, [products, selectedCategory, searchQuery]);
+  }, [products, selectedCategory, badgeFilter, searchQuery]);
+
+  const badgeCounts = useMemo(
+    () => ({
+      all: products.length,
+      hit: products.filter((p) => p.isHit).length,
+      new: products.filter((p) => p.isNew).length,
+      seasonal: products.filter((p) => p.isSeasonal).length,
+      promo: products.filter((p) => Boolean(p.activePromotion)).length,
+    }),
+    [products]
+  );
 
   const menuPromotions = useMemo(
     () => promotions.filter((pr) => pr.showInMenu),
@@ -153,8 +194,8 @@ export function MenuCatalogClient({
             </h1>
           </div>
 
-          {/* Удобный поиск по названию и составу */}
-          <div className="w-full lg:max-w-[380px]">
+          {/* Удобный поиск + быстрые чипсы-фильтры */}
+          <div className="w-full lg:max-w-[440px]">
             <label htmlFor="menu-search-input" className="sr-only">
               Поиск по названию или составу
             </label>
@@ -181,6 +222,41 @@ export function MenuCatalogClient({
                   <X className="h-4 w-4" />
                 </button>
               )}
+            </div>
+
+            <div className="mt-3 flex gap-1.5 overflow-x-auto no-scrollbar pb-1">
+              {(
+                [
+                  { id: "all", label: `Все (${badgeCounts.all})` },
+                  { id: "hit", label: `Хиты (${badgeCounts.hit})` },
+                  { id: "new", label: `Новинки (${badgeCounts.new})` },
+                  { id: "seasonal", label: `Сезон (${badgeCounts.seasonal})` },
+                  { id: "promo", label: `Акции (${badgeCounts.promo})` },
+                ] as const
+              ).map((chip) => {
+                const active = badgeFilter === chip.id;
+                return (
+                  <button
+                    key={chip.id}
+                    type="button"
+                    onClick={() => setBadgeFilter(chip.id)}
+                    className={`relative shrink-0 cursor-pointer border px-2.5 py-1.5 text-[10px] font-medium uppercase tracking-[0.13em] transition-colors ${
+                      active
+                        ? "border-noir text-ivory"
+                        : "border-espresso/16 bg-sand/25 text-espresso hover:border-espresso/45"
+                    }`}
+                  >
+                    {active && (
+                      <m.span
+                        layoutId={reduceMotion ? undefined : "menuBadgeFilterPill"}
+                        transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
+                        className="absolute inset-0 bg-noir"
+                      />
+                    )}
+                    <span className="relative z-10">{chip.label}</span>
+                  </button>
+                );
+              })}
             </div>
           </div>
         </div>
@@ -381,16 +457,21 @@ export function MenuCatalogClient({
                 className="grid grid-cols-1 gap-x-3.5 gap-y-7 min-[360px]:grid-cols-2 sm:gap-x-6 sm:gap-y-9 md:grid-cols-3"
               >
                 {filteredProducts.map((product, idx) => {
+                  const chosenId = cardVariantMap[product.id];
                   const defVar =
-                    product.variants.find((v) => v.isDefault) ?? product.variants[0];
+                    product.variants.find((v) => v.id === chosenId) ??
+                    product.variants.find((v) => v.isDefault) ??
+                    product.variants[0];
                   const origPrice = defVar?.priceRub ?? product.basePriceRub;
                   const finalPrice = defVar?.finalPriceRub ?? origPrice;
                   const hasDiscount = Boolean(defVar?.hasDiscount && finalPrice < origPrice);
                   const isAboveFold = idx < 3;
 
                   return (
-                    <article
+                    <m.article
                       key={product.id}
+                      whileHover={reduceMotion ? undefined : { y: -3 }}
+                      transition={{ duration: 0.22 }}
                       className={`group flex flex-col justify-between border-b border-espresso/12 pb-5 ${
                         !product.isAvailable ? "opacity-70" : ""
                       }`}
@@ -458,27 +539,56 @@ export function MenuCatalogClient({
                         </p>
                       </Link>
 
-                      <div className="mt-3 flex items-baseline justify-between gap-2">
-                        <div className="flex items-baseline gap-2">
-                          <span className="text-[14px] font-medium text-noir sm:text-[15px]">
-                            {finalPrice} ₽
-                          </span>
-                          {hasDiscount && (
-                            <span className="text-[12px] text-espresso/70 line-through">
-                              {origPrice} ₽
-                            </span>
-                          )}
-                        </div>
+                      <div className="mt-3 space-y-2.5">
+                        {product.variants.length > 1 && (
+                          <div className="flex flex-wrap gap-1.5">
+                            {product.variants.slice(0, 3).map((v) => {
+                              const activeVar = v.id === defVar?.id;
+                              return (
+                                <button
+                                  key={v.id}
+                                  type="button"
+                                  onClick={() =>
+                                    setCardVariantMap((prev) => ({
+                                      ...prev,
+                                      [product.id]: v.id,
+                                    }))
+                                  }
+                                  className={`cursor-pointer border px-2 py-0.5 text-[10px] tracking-[0.06em] transition-colors ${
+                                    activeVar
+                                      ? "border-noir bg-noir text-ivory"
+                                      : "border-espresso/18 bg-transparent text-espresso/75 hover:border-espresso/45"
+                                  }`}
+                                >
+                                  {v.label}
+                                </button>
+                              );
+                            })}
+                          </div>
+                        )}
 
-                        <Link
-                          href={`/menu/${product.slug}${backQueryString}`}
-                          onClick={rememberScroll}
-                          className="text-[10px] font-medium uppercase tracking-[0.16em] text-mocha-ink transition-colors hover:text-noir"
-                        >
-                          Подробнее →
-                        </Link>
+                        <div className="flex items-baseline justify-between gap-2">
+                          <div className="flex items-baseline gap-2">
+                            <span className="text-[14px] font-medium text-noir sm:text-[15px]">
+                              {finalPrice} ₽
+                            </span>
+                            {hasDiscount && (
+                              <span className="text-[12px] text-espresso/70 line-through">
+                                {origPrice} ₽
+                              </span>
+                            )}
+                          </div>
+
+                          <Link
+                            href={`/menu/${product.slug}${backQueryString}`}
+                            onClick={rememberScroll}
+                            className="text-[10px] font-medium uppercase tracking-[0.16em] text-mocha-ink transition-transform duration-300 group-hover:translate-x-0.5 hover:text-noir"
+                          >
+                            Подробнее →
+                          </Link>
+                        </div>
                       </div>
-                    </article>
+                    </m.article>
                   );
                 })}
               </m.div>

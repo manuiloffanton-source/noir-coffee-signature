@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { Plus, Trash2, Check, AlertCircle, Play, Pause, Square } from "lucide-react";
+import { adminApiRequest } from "@/lib/adminClientApi";
 import { slugifyRu } from "@/lib/slugify";
 import type {
   ProductRecord,
@@ -147,15 +148,14 @@ export function AdminPromotionsTab({
     };
 
     try {
-      const res = await fetch(
+      const res = await adminApiRequest(
         editingId ? `/api/admin/promotions/${editingId}` : "/api/admin/promotions",
         {
           method: editingId ? "PATCH" : "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(payload),
+          body: payload,
         }
       );
-      const data = (await res.json()) as { error?: string };
+      const data = res.data as { error?: string };
       if (!res.ok) {
         setFormError(data.error ?? "Не удалось сохранить акцию.");
         setSaving(false);
@@ -172,10 +172,9 @@ export function AdminPromotionsTab({
   }
 
   async function changeStatus(promo: PromotionRecord, nextStatus: PromotionStatus) {
-    const res = await fetch(`/api/admin/promotions/${promo.id}`, {
+    const res = await adminApiRequest(`/api/admin/promotions/${promo.id}`, {
       method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ status: nextStatus }),
+      body: { status: nextStatus },
     });
     if (res.ok) {
       onNotify(`Статус акции «${promo.title}»: ${STATUS_LABELS[nextStatus]}.`);
@@ -186,7 +185,7 @@ export function AdminPromotionsTab({
   }
 
   async function handleDelete(id: string) {
-    const res = await fetch(`/api/admin/promotions/${id}`, { method: "DELETE" });
+    const res = await adminApiRequest(`/api/admin/promotions/${id}`, { method: "DELETE" });
     if (res.ok) {
       onNotify("Акция удалена.");
       if (editingId === id) resetForm();

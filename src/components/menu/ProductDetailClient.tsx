@@ -4,21 +4,91 @@ import { ArrowLeft } from "lucide-react";
 import { AnimatePresence, m, useReducedMotion } from "motion/react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { withBasePath } from "@/lib/assets";
 import type { PublicProductDTO } from "@/lib/db/types";
+import {
+  getStaticPublicProductBySlug,
+  IS_STATIC_EXPORT,
+  STATIC_CMS_EVENT,
+} from "@/lib/staticCmsStore";
 
 interface ProductDetailClientProps {
   product: PublicProductDTO;
   relatedProducts: PublicProductDTO[];
 }
 
+function computeFlavorProfile(p: PublicProductDTO): Array<{
+  label: string;
+  value: number;
+}> {
+  const txt = `${p.name} ${p.shortDescription} ${p.fullDescription} ${p.categorySlug}`.toLowerCase();
+  let body = 62;
+  let sweetness = 48;
+  let freshness = 40;
+  let intensity = 64;
+
+  if (p.categorySlug === "classic-coffee" || txt.includes("эспрессо")) {
+    body = 76;
+    sweetness = 35;
+    freshness = 46;
+    intensity = 86;
+  } else if (p.categorySlug === "signature-coffee" || p.categorySlug === "seasonal") {
+    body = 84;
+    sweetness = 72;
+    freshness = 36;
+    intensity = 68;
+  } else if (p.categorySlug === "cold-coffee" || p.categorySlug === "lemonades") {
+    body = 38;
+    sweetness = 58;
+    freshness = 92;
+    intensity = 56;
+  } else if (p.categorySlug === "tea-matcha") {
+    body = 54;
+    sweetness = 42;
+    freshness = 78;
+    intensity = 62;
+  } else if (p.categorySlug === "cocoa-chocolate" || p.categorySlug === "desserts") {
+    body = 88;
+    sweetness = 82;
+    freshness = 22;
+    intensity = 74;
+  } else {
+    body = 78;
+    sweetness = 52;
+    freshness = 48;
+    intensity = 60;
+  }
+
+  return [
+    { label: "Текстура и плотность", value: body },
+    { label: "Сладость", value: sweetness },
+    { label: "Свежесть и цитрус", value: freshness },
+    { label: "Насыщенность", value: intensity },
+  ];
+}
+
 export function ProductDetailClient({
-  product,
-  relatedProducts,
+  product: initialProduct,
+  relatedProducts: initialRelated,
 }: ProductDetailClientProps) {
   const searchParams = useSearchParams();
   const reduceMotion = useReducedMotion();
+
+  const [product, setProduct] = useState(initialProduct);
+  const [relatedProducts, setRelatedProducts] = useState(initialRelated);
+
+  useEffect(() => {
+    if (!IS_STATIC_EXPORT) return;
+    const sync = () => {
+      const next = getStaticPublicProductBySlug(initialProduct.slug);
+      if (next.product) setProduct(next.product);
+      setRelatedProducts(next.related);
+    };
+    sync();
+    window.addEventListener(STATIC_CMS_EVENT, sync);
+    return () => window.removeEventListener(STATIC_CMS_EVENT, sync);
+  }, [initialProduct.slug]);
 
   const defaultVar =
     product.variants.find((v) => v.isDefault) ?? product.variants[0];
@@ -37,6 +107,8 @@ export function ProductDetailClient({
     selectedVariant?.hasDiscount && currentPrice < originalPrice
   );
 
+  const flavorBars = useMemo(() => computeFlavorProfile(product), [product]);
+
   const backHref = (() => {
     const qs = searchParams.toString();
     return qs ? `/menu?${qs}` : "/menu";
@@ -45,7 +117,6 @@ export function ProductDetailClient({
   return (
     <main className="min-h-svh bg-ivory pt-[calc(56px+env(safe-area-inset-top,0px))] pb-24 text-noir lg:pt-[76px]">
       <div className="mx-auto max-w-[1440px] px-5 pt-6 sm:px-8 lg:px-12 lg:pt-10 xl:px-16">
-        {/* Навигация назад с сохранением категории и поиска */}
         <Link
           href={backHref}
           className="inline-flex min-h-[44px] items-center gap-2.5 text-[11px] font-medium uppercase tracking-[0.2em] text-mocha-ink transition-colors hover:text-noir"
@@ -54,11 +125,9 @@ export function ProductDetailClient({
           <span>Вернуться в меню</span>
         </Link>
 
-        {/* Основная двухколоночная композиция (Mobile — вертикальная) */}
         <div className="mt-5 grid grid-cols-1 gap-8 lg:mt-8 lg:grid-cols-[1.05fr_0.95fr] lg:items-start lg:gap-14">
-          {/* Крупная предметная фотография */}
           <m.div
-            initial={reduceMotion ? false : { opacity: 0.4, scale: 0.985 }}
+            initial={reduceMotion ? false : { opacity: 0.9, scale: 0.985 }}
             animate={{ opacity: 1, scale: 1 }}
             transition={{ duration: 0.42, ease: [0.22, 1, 0.36, 1] }}
             className="relative aspect-[4/3] w-full overflow-hidden border border-espresso/12 bg-sand/50 lg:sticky lg:top-[104px]"
@@ -75,7 +144,6 @@ export function ProductDetailClient({
             />
           </m.div>
 
-          {/* Информация о продукте и выбор объёма */}
           <div className="flex flex-col">
             <div className="flex flex-wrap items-center gap-2">
               <span className="text-[10.5px] font-medium uppercase tracking-[0.24em] text-mocha-ink">
@@ -107,7 +175,6 @@ export function ProductDetailClient({
               {product.name}
             </h1>
 
-            {/* Динамическая цена с плавным переключением при выборе объёма */}
             <div className="mt-5 flex flex-wrap items-baseline gap-3 border-y border-espresso/12 py-4">
               <AnimatePresence mode="wait" initial={false}>
                 <m.span
@@ -123,17 +190,16 @@ export function ProductDetailClient({
               </AnimatePresence>
 
               {hasDiscount && (
-                <span className="text-[18px] text-espresso/45 line-through">
+                <span className="text-[18px] text-espresso/65 line-through">
                   {originalPrice} ₽
                 </span>
               )}
 
-              <span className="ml-auto text-[12px] uppercase tracking-[0.16em] text-espresso/68">
+              <span className="ml-auto text-[12px] uppercase tracking-[0.16em] text-espresso/75">
                 {selectedVariant?.label ?? product.defaultUnitLabel}
               </span>
             </div>
 
-            {/* Акционная карточка, если продукт участвует в активной акции */}
             {product.activePromotion && (
               <div className="mt-5 border border-espresso/20 bg-espresso px-5 py-4 text-ivory">
                 <p className="text-[10px] font-medium uppercase tracking-[0.22em] text-sand">
@@ -145,7 +211,6 @@ export function ProductDetailClient({
               </div>
             )}
 
-            {/* Выбор доступного объёма / веса */}
             {product.variants.length > 0 && (
               <div className="mt-6">
                 <p className="mb-3 text-[10.5px] font-medium uppercase tracking-[0.22em] text-mocha-ink">
@@ -162,14 +227,21 @@ export function ProductDetailClient({
                         aria-pressed={active}
                         className={`relative min-h-[46px] cursor-pointer border px-5 py-2 text-[13px] transition-colors ${
                           active
-                            ? "border-noir bg-noir text-ivory"
+                            ? "border-noir text-ivory"
                             : "border-espresso/20 bg-ivory text-noir hover:border-espresso/50"
                         }`}
                       >
-                        <span className="font-medium">{variant.label}</span>
+                        {active && (
+                          <m.span
+                            layoutId={reduceMotion ? undefined : "productDetailVariant"}
+                            transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
+                            className="absolute inset-0 bg-noir"
+                          />
+                        )}
+                        <span className="relative z-10 font-medium">{variant.label}</span>
                         <span
-                          className={`ml-2 text-[12px] ${
-                            active ? "text-sand/85" : "text-espresso/65"
+                          className={`relative z-10 ml-2 text-[12px] ${
+                            active ? "text-sand/85" : "text-espresso/70"
                           }`}
                         >
                           {variant.finalPriceRub} ₽
@@ -181,24 +253,54 @@ export function ProductDetailClient({
               </div>
             )}
 
-            {/* Описание вкуса */}
             <div className="mt-7">
               <p className="text-[15.5px] leading-[1.7] text-espresso/90">
                 {product.fullDescription}
               </p>
             </div>
 
-            {/* Состав */}
+            {/* Профиль вкуса (анимированные сенсорные шкалы) */}
             <div className="mt-7 border-t border-espresso/12 pt-5">
               <h2 className="text-[10.5px] font-medium uppercase tracking-[0.22em] text-mocha-ink">
-                Состав
+                Профиль вкуса NOIR
+              </h2>
+              <div className="mt-3.5 grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-x-6">
+                {flavorBars.map((bar, idx) => (
+                  <div key={bar.label}>
+                    <div className="flex items-center justify-between text-[11.5px] text-espresso/82">
+                      <span>{bar.label}</span>
+                      <span className="font-mono text-[10.5px] text-mocha-ink">
+                        {bar.value}%
+                      </span>
+                    </div>
+                    <div className="mt-1.5 h-[3px] w-full overflow-hidden bg-espresso/12">
+                      <m.div
+                        initial={reduceMotion ? false : { scaleX: 0 }}
+                        whileInView={{ scaleX: 1 }}
+                        viewport={{ once: true, amount: 0.2 }}
+                        transition={{
+                          duration: 0.55,
+                          delay: idx * 0.06,
+                          ease: [0.22, 1, 0.36, 1],
+                        }}
+                        style={{ width: `${bar.value}%` }}
+                        className="h-full origin-left bg-espresso"
+                      />
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            <div className="mt-7 border-t border-espresso/12 pt-5">
+              <h2 className="text-[10.5px] font-medium uppercase tracking-[0.22em] text-mocha-ink">
+                Состав и ингредиенты
               </h2>
               <p className="mt-2 text-[14px] leading-[1.6] text-espresso/82">
                 {product.ingredients}
               </p>
             </div>
 
-            {/* Известные аллергены (только если указаны в БД — без домыслов) */}
             {product.allergens && (
               <div className="mt-5 border-t border-espresso/12 pt-5">
                 <h2 className="text-[10.5px] font-medium uppercase tracking-[0.22em] text-mocha-ink">
@@ -212,7 +314,6 @@ export function ProductDetailClient({
           </div>
         </div>
 
-        {/* Похожие позиции из этой категории */}
         {relatedProducts.length > 0 && (
           <section className="mt-20 border-t border-espresso/12 pt-12">
             <h2 className="font-serif text-[28px] font-normal text-noir">

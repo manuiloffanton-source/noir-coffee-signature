@@ -1,7 +1,13 @@
 "use client";
 
 import { useState } from "react";
-import { Save, KeyRound, LogOut } from "lucide-react";
+import { Save, KeyRound, LogOut, Download, RotateCcw } from "lucide-react";
+import { adminApiRequest } from "@/lib/adminClientApi";
+import {
+  exportStaticCmsJson,
+  IS_STATIC_EXPORT,
+  resetStaticCmsStore,
+} from "@/lib/staticCmsStore";
 import type { SiteSettingsRecord } from "@/lib/db/types";
 
 interface AdminSettingsTabProps {
@@ -28,12 +34,11 @@ export function AdminSettingsTab({
     e.preventDefault();
     setSavingSettings(true);
     try {
-      const res = await fetch("/api/admin/settings", {
+      const res = await adminApiRequest("/api/admin/settings", {
         method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(settings),
+        body: settings,
       });
-      const data = (await res.json()) as { error?: string };
+      const data = res.data as { error?: string };
       if (!res.ok) {
         onNotify(data.error ?? "Проверьте корректность полей.", true);
       } else {
@@ -51,12 +56,11 @@ export function AdminSettingsTab({
     e.preventDefault();
     setSavingPassword(true);
     try {
-      const res = await fetch("/api/admin/settings", {
+      const res = await adminApiRequest("/api/admin/settings", {
         method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ currentPassword, newPassword }),
+        body: { currentPassword, newPassword },
       });
-      const data = (await res.json()) as { error?: string };
+      const data = res.data as { error?: string };
       if (!res.ok) {
         onNotify(data.error ?? "Не удалось сменить пароль.", true);
       } else {
@@ -69,6 +73,24 @@ export function AdminSettingsTab({
     } finally {
       setSavingPassword(false);
     }
+  }
+
+  function handleExportJson() {
+    const json = exportStaticCmsJson();
+    const blob = new Blob([json], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `noir-cms-backup-${new Date().toISOString().slice(0, 10)}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+    onNotify("Резервная копия данных CMS скачана в JSON.");
+  }
+
+  async function handleResetStatic() {
+    resetStaticCmsStore();
+    await onRefresh();
+    onNotify("Данные браузерной CMS сброшены к исходному каталогу NOIR.");
   }
 
   return (
@@ -214,6 +236,36 @@ export function AdminSettingsTab({
       </form>
 
       <div className="lg:col-span-5 space-y-6">
+        {IS_STATIC_EXPORT ? (
+          <div className="bg-white border border-[#E4DFD5] p-5 sm:p-6 space-y-4">
+            <h2 className="font-serif text-2xl text-[#141414]">
+              Хранилище браузера (GitHub Pages)
+            </h2>
+            <p className="text-xs sm:text-sm text-[#5D554B] leading-relaxed">
+              На GitHub Pages все правки меню, акций, фотографий и текстов сохраняются мгновенно
+              в <code className="font-mono text-xs">localStorage</code> этого браузера. Вы можете
+              скачать резервную копию JSON или сбросить каталог к базовому состоянию.
+            </p>
+            <div className="flex flex-col sm:flex-row gap-2.5">
+              <button
+                type="button"
+                onClick={handleExportJson}
+                className="flex-1 h-10 px-4 border border-[#141414] bg-white text-[#141414] text-xs uppercase tracking-[0.14em] inline-flex items-center justify-center gap-2 hover:bg-[#141414] hover:text-white transition-colors cursor-pointer"
+              >
+                <Download className="w-3.5 h-3.5" />
+                Экспорт JSON
+              </button>
+              <button
+                type="button"
+                onClick={handleResetStatic}
+                className="flex-1 h-10 px-4 border border-[#DDD6C9] bg-[#FAF8F4] text-[#5D554B] text-xs uppercase tracking-[0.14em] inline-flex items-center justify-center gap-2 hover:border-[#141414] hover:text-[#141414] transition-colors cursor-pointer"
+              >
+                <RotateCcw className="w-3.5 h-3.5" />
+                Сбросить базу
+              </button>
+            </div>
+          </div>
+        ) : (
         <form
           onSubmit={handleChangePassword}
           className="bg-white border border-[#E4DFD5] p-5 sm:p-6 space-y-4"
@@ -258,6 +310,7 @@ export function AdminSettingsTab({
             {savingPassword ? "Обновление..." : "Обновить пароль"}
           </button>
         </form>
+        )}
 
         <div className="bg-white border border-[#E4DFD5] p-5 sm:p-6 flex items-center justify-between gap-3">
           <div>

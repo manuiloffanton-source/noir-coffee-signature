@@ -11,6 +11,8 @@ import {
   Check,
   AlertCircle,
 } from "lucide-react";
+import { adminApiRequest, adminUploadImage } from "@/lib/adminClientApi";
+import { withBasePath } from "@/lib/assets";
 import { slugifyRu } from "@/lib/slugify";
 import type { ProductRecord } from "@/lib/db/types";
 import type { CategoryWithCount, MediaAssetWithUsage } from "./types";
@@ -146,14 +148,13 @@ export function AdminMenuTab({
     if (!file) return;
     setInlineUploading(true);
     setFormError(null);
-    const fd = new FormData();
-    fd.append("file", file);
-    fd.append("altText", name.trim() || file.name);
-    fd.append("focusX", String(imageFocusX));
-    fd.append("focusY", String(imageFocusY));
     try {
-      const res = await fetch("/api/admin/media", { method: "POST", body: fd });
-      const data = (await res.json()) as { asset?: MediaAssetWithUsage; error?: string };
+      const res = await adminUploadImage(file, {
+        altText: name.trim() || file.name,
+        focusX: imageFocusX,
+        focusY: imageFocusY,
+      });
+      const data = res.data as { asset?: MediaAssetWithUsage; error?: string };
       if (!res.ok || !data.asset) {
         setFormError(data.error ?? "Не удалось загрузить фото.");
       } else {
@@ -207,15 +208,14 @@ export function AdminMenuTab({
     };
 
     try {
-      const res = await fetch(
+      const res = await adminApiRequest(
         editingId ? `/api/admin/products/${editingId}` : "/api/admin/products",
         {
           method: editingId ? "PATCH" : "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(payload),
+          body: payload,
         }
       );
-      const data = (await res.json()) as { error?: string };
+      const data = res.data as { error?: string };
       if (!res.ok) {
         // Форма НЕ сбрасывается при ошибке — пользователь может исправить конкретное поле
         setFormError(data.error ?? "Проверьте корректность полей позиции.");
@@ -233,10 +233,9 @@ export function AdminMenuTab({
   }
 
   async function toggleAvailability(p: ProductRecord) {
-    const res = await fetch(`/api/admin/products/${p.id}`, {
+    const res = await adminApiRequest(`/api/admin/products/${p.id}`, {
       method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ isAvailable: !p.isAvailable }),
+      body: { isAvailable: !p.isAvailable },
     });
     if (res.ok) {
       onNotify(
@@ -249,7 +248,7 @@ export function AdminMenuTab({
   }
 
   async function handleArchiveOrDelete(p: ProductRecord, hard: boolean) {
-    const res = await fetch(`/api/admin/products/${p.id}${hard ? "?hard=true" : ""}`, {
+    const res = await adminApiRequest(`/api/admin/products/${p.id}${hard ? "?hard=true" : ""}`, {
       method: "DELETE",
     });
     if (res.ok) {
@@ -592,7 +591,7 @@ export function AdminMenuTab({
           <div className="bg-white border border-[#E4DFD5] overflow-hidden">
             <div className="relative aspect-[4/3] bg-[#EAE5DC]">
               <img
-                src={imageUrl}
+                src={withBasePath(imageUrl)}
                 alt={name || "Превью позиции"}
                 style={{ objectPosition: `${imageFocusX}% ${imageFocusY}%` }}
                 className="w-full h-full object-cover"
@@ -684,7 +683,7 @@ export function AdminMenuTab({
             >
               <div className="flex items-center gap-3.5 min-w-0">
                 <img
-                  src={p.imageUrl}
+                  src={withBasePath(p.imageUrl)}
                   alt={p.name}
                   className="w-14 h-12 object-cover bg-[#EAE5DC] shrink-0"
                 />

@@ -1,7 +1,9 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { Save, Eye } from "lucide-react";
+import { adminApiRequest } from "@/lib/adminClientApi";
 import type { PageContentMap } from "@/lib/db/types";
 import type { MediaAssetWithUsage } from "./types";
 
@@ -41,12 +43,11 @@ export function AdminContentTab({
           : contacts;
 
     try {
-      const res = await fetch("/api/admin/content", {
+      const res = await adminApiRequest("/api/admin/content", {
         method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ pageKey: key, content: payload }),
+        body: { pageKey: key, content: payload },
       });
-      const data = (await res.json()) as { error?: string };
+      const data = res.data as { error?: string };
       if (!res.ok) {
         onNotify(data.error ?? "Не удалось сохранить тексты.", true);
       } else {
@@ -86,15 +87,13 @@ export function AdminContentTab({
           ))}
         </div>
 
-        <a
+        <Link
           href={section === "home" ? "/" : `/${section}`}
-          target="_blank"
-          rel="noreferrer"
           className="inline-flex items-center gap-1.5 text-xs uppercase tracking-[0.16em] text-[#5D554B] hover:text-[#141414]"
         >
           <Eye className="w-3.5 h-3.5" />
           Открыть страницу
-        </a>
+        </Link>
       </div>
 
       {section === "home" && (

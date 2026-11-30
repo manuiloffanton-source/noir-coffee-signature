@@ -1,9 +1,11 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { m } from "motion/react";
+import { adminApiRequest } from "@/lib/adminClientApi";
+import { getStaticAdminBootstrap, IS_STATIC_EXPORT } from "@/lib/staticCmsStore";
 import {
   LayoutDashboard,
   Coffee,
@@ -53,17 +55,27 @@ export function AdminDashboardShell({
     }, 4500);
   }
 
+  useEffect(() => {
+    if (!IS_STATIC_EXPORT) return;
+    setData(getStaticAdminBootstrap(initialData));
+  }, [initialData]);
+
   async function refreshAll() {
+    if (IS_STATIC_EXPORT) {
+      setData(getStaticAdminBootstrap(initialData));
+      return;
+    }
+
     try {
       const [overviewRes, productsRes, categoriesRes, promosRes, mediaRes, contentRes, settingsRes] =
         await Promise.all([
-          fetch("/api/admin/overview"),
-          fetch("/api/admin/products"),
-          fetch("/api/admin/categories"),
-          fetch("/api/admin/promotions"),
-          fetch("/api/admin/media"),
-          fetch("/api/admin/content"),
-          fetch("/api/admin/settings"),
+          adminApiRequest("/api/admin/overview"),
+          adminApiRequest("/api/admin/products"),
+          adminApiRequest("/api/admin/categories"),
+          adminApiRequest("/api/admin/promotions"),
+          adminApiRequest("/api/admin/media"),
+          adminApiRequest("/api/admin/content"),
+          adminApiRequest("/api/admin/settings"),
         ]);
 
       if (overviewRes.status === 401) {
@@ -71,32 +83,31 @@ export function AdminDashboardShell({
         return;
       }
 
-      const [overview, products, categories, promos, media, content, settings] =
-        await Promise.all([
-          overviewRes.json(),
-          productsRes.json(),
-          categoriesRes.json(),
-          promosRes.json(),
-          mediaRes.json(),
-          contentRes.json(),
-          settingsRes.json(),
-        ]);
+      const overview = overviewRes.data as Record<string, unknown>;
+      const products = productsRes.data as Record<string, unknown>;
+      const categories = categoriesRes.data as Record<string, unknown>;
+      const promos = promosRes.data as Record<string, unknown>;
+      const media = mediaRes.data as Record<string, unknown>;
+      const content = contentRes.data as Record<string, unknown>;
+      const settings = settingsRes.data as Record<string, unknown>;
 
       setData((prev) => ({
         ...prev,
-        dbDriver: overview.dbDriver ?? prev.dbDriver,
-        stats: overview.stats ?? prev.stats,
-        auditLogs: overview.auditLogs ?? prev.auditLogs,
-        products: products.products ?? prev.products,
-        categories: categories.categories ?? prev.categories,
-        promotions: promos.promotions ?? prev.promotions,
-        media: media.assets ?? prev.media,
+        dbDriver: (overview.dbDriver as "sqlite" | "supabase") ?? prev.dbDriver,
+        stats: (overview.stats as AdminDashboardBootstrap["stats"]) ?? prev.stats,
+        auditLogs: (overview.auditLogs as AdminDashboardBootstrap["auditLogs"]) ?? prev.auditLogs,
+        products: (products.products as AdminDashboardBootstrap["products"]) ?? prev.products,
+        categories: (categories.categories as AdminDashboardBootstrap["categories"]) ?? prev.categories,
+        promotions: (promos.promotions as AdminDashboardBootstrap["promotions"]) ?? prev.promotions,
+        media: (media.assets as AdminDashboardBootstrap["media"]) ?? prev.media,
         content: {
-          home: content.home ?? prev.content.home,
-          about: content.about ?? prev.content.about,
-          contacts: content.contacts ?? prev.content.contacts,
+          home: (content.home as AdminDashboardBootstrap["content"]["home"]) ?? prev.content.home,
+          about: (content.about as AdminDashboardBootstrap["content"]["about"]) ?? prev.content.about,
+          contacts:
+            (content.contacts as AdminDashboardBootstrap["content"]["contacts"]) ??
+            prev.content.contacts,
         },
-        settings: settings.settings ?? prev.settings,
+        settings: (settings.settings as AdminDashboardBootstrap["settings"]) ?? prev.settings,
       }));
     } catch {
       notify("Не удалось обновить данные панели.", true);
@@ -104,6 +115,10 @@ export function AdminDashboardShell({
   }
 
   async function handleLogout() {
+    if (IS_STATIC_EXPORT) {
+      router.push("/");
+      return;
+    }
     await fetch("/api/auth/logout", { method: "POST" });
     router.push("/admin/login");
     router.refresh();
@@ -117,14 +132,14 @@ export function AdminDashboardShell({
           <div className="flex items-center gap-3 min-w-0">
             <span className="font-serif text-2xl tracking-[-0.02em] text-[#141414]">noir.</span>
             <span className="hidden sm:inline-block text-[10px] uppercase tracking-[0.22em] text-[#7A6F63] border-l border-[#D8D1C4] pl-3">
-              Management CMS
+              {IS_STATIC_EXPORT ? "Browser CMS · LocalStorage" : "Management CMS"}
             </span>
           </div>
 
           <div className="flex items-center gap-2 sm:gap-3">
             <Link
               href="/menu"
-              target="_blank"
+              target={IS_STATIC_EXPORT ? undefined : "_blank"}
               className="h-9 px-3 border border-[#DDD6C9] bg-white text-[11px] uppercase tracking-[0.14em] text-[#141414] inline-flex items-center gap-1.5 hover:border-[#141414]"
             >
               <ExternalLink className="w-3.5 h-3.5" />

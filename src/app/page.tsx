@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { HomeExperience } from "@/components/home/HomeExperience";
 import { SiteFooter } from "@/components/layout/SiteFooter";
 import { SiteHeader } from "@/components/layout/SiteHeader";
-import { getPublicHomeBundle } from "@/lib/db";
+import { getPublicHomeBundle, getPublicMenuBundle } from "@/lib/db";
 
 export const dynamic = "force-dynamic";
 
@@ -13,7 +13,10 @@ export const metadata: Metadata = {
 };
 
 export default async function HomePage() {
-  const { home, homePromotion, settings } = await getPublicHomeBundle();
+  const [{ home, homePromotion, settings }, { products }] = await Promise.all([
+    getPublicHomeBundle(),
+    getPublicMenuBundle(),
+  ]);
 
   return (
     <>
@@ -21,6 +24,7 @@ export default async function HomePage() {
       <HomeExperience
         content={home}
         homePromotion={homePromotion}
+        products={products}
         settings={settings}
       />
       <SiteFooter settings={settings} />

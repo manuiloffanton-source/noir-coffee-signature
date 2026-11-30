@@ -2,9 +2,14 @@
 
 import { m, useReducedMotion, useScroll, useTransform } from "motion/react";
 import Link from "next/link";
-import { useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { withBasePath } from "@/lib/assets";
 import type { AboutPageContent } from "@/lib/db/types";
+import {
+  getStaticPublicAbout,
+  IS_STATIC_EXPORT,
+  STATIC_CMS_EVENT,
+} from "@/lib/staticCmsStore";
 
 interface AboutEditorialClientProps {
   content: AboutPageContent;
@@ -12,13 +17,20 @@ interface AboutEditorialClientProps {
 
 /**
  * Страница «О нас и пространство кофейни» (/about).
- * Журнальная композиция о философии NOIR, ручной экстракции и архитектуре зала
- * (травертин, тёмное дерево, керамика, тёплый естественный свет).
- * Все основные тексты и фотографии управляются из административной панели.
  */
-export function AboutEditorialClient({ content }: AboutEditorialClientProps) {
+export function AboutEditorialClient({ content: initialContent }: AboutEditorialClientProps) {
+  const [content, setContent] = useState(initialContent);
+  const [selectedMaterial, setSelectedMaterial] = useState<string | null>(null);
   const reduceMotion = useReducedMotion();
   const heroPhotoRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (!IS_STATIC_EXPORT) return;
+    const sync = () => setContent(getStaticPublicAbout().about);
+    sync();
+    window.addEventListener(STATIC_CMS_EVENT, sync);
+    return () => window.removeEventListener(STATIC_CMS_EVENT, sync);
+  }, []);
 
   const { scrollYProgress } = useScroll({
     target: heroPhotoRef,
@@ -157,16 +169,36 @@ export function AboutEditorialClient({ content }: AboutEditorialClientProps) {
             </p>
           </div>
 
-          {/* Натуральные материалы */}
+          {/* Натуральные материалы (интерактивный фильтр галереи) */}
           <div className="mt-6 flex flex-wrap gap-2">
-            {content.materials.map((mat) => (
-              <span
-                key={mat}
-                className="border border-espresso/14 bg-sand/35 px-3.5 py-1.5 text-[11px] uppercase tracking-[0.16em] text-espresso"
-              >
-                {mat}
-              </span>
-            ))}
+            <button
+              type="button"
+              onClick={() => setSelectedMaterial(null)}
+              className={`cursor-pointer border px-3.5 py-1.5 text-[11px] uppercase tracking-[0.16em] transition-colors ${
+                selectedMaterial === null
+                  ? "border-noir bg-noir text-ivory"
+                  : "border-espresso/14 bg-sand/35 text-espresso hover:border-espresso/45"
+              }`}
+            >
+              Все фактуры
+            </button>
+            {content.materials.map((mat) => {
+              const active = selectedMaterial === mat;
+              return (
+                <button
+                  key={mat}
+                  type="button"
+                  onClick={() => setSelectedMaterial(active ? null : mat)}
+                  className={`cursor-pointer border px-3.5 py-1.5 text-[11px] uppercase tracking-[0.16em] transition-colors ${
+                    active
+                      ? "border-noir bg-noir text-ivory"
+                      : "border-espresso/14 bg-sand/35 text-espresso hover:border-espresso/45"
+                  }`}
+                >
+                  {mat}
+                </button>
+              );
+            })}
           </div>
 
           {/* Асимметричная журнальная галерея зала */}
@@ -174,13 +206,19 @@ export function AboutEditorialClient({ content }: AboutEditorialClientProps) {
             {content.galleryImages.map((item, idx) => {
               const spanClass =
                 idx === 0 || idx === 3 ? "md:col-span-7" : "md:col-span-5";
+              const dimmed =
+                selectedMaterial !== null &&
+                !item.material.toLowerCase().includes(selectedMaterial.split(" ")[0].toLowerCase()) &&
+                !selectedMaterial.toLowerCase().includes(item.material.split(" ")[0].toLowerCase());
+
               return (
                 <m.figure
                   key={`${item.url}-${idx}`}
-                  initial={reduceMotion ? false : { opacity: 0.2, y: 20 }}
-                  whileInView={{ opacity: 1, y: 0 }}
+                  initial={reduceMotion ? false : { opacity: 0.9, y: 16 }}
+                  whileInView={{ opacity: dimmed ? 0.35 : 1, y: 0 }}
+                  animate={{ opacity: dimmed ? 0.35 : 1 }}
                   viewport={{ once: true, amount: 0.15 }}
-                  transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
+                  transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
                   className={spanClass}
                 >
                   <div className="aspect-[16/10] w-full overflow-hidden border border-espresso/12 bg-sand/45">

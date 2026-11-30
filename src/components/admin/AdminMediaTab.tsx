@@ -2,6 +2,8 @@
 
 import { useState, useRef } from "react";
 import { Upload, Trash2, Crosshair, AlertCircle, CheckCircle2 } from "lucide-react";
+import { adminApiRequest, adminUploadImage } from "@/lib/adminClientApi";
+import { withBasePath } from "@/lib/assets";
 import type { MediaAssetWithUsage } from "./types";
 
 interface AdminMediaTabProps {
@@ -21,7 +23,7 @@ export function AdminMediaTab({ assets, onRefresh, onNotify }: AdminMediaTabProp
   const [uploadError, setUploadError] = useState<string | null>(null);
   const [activeFocusAssetId, setActiveFocusAssetId] = useState<string | null>(null);
 
-  function handleUpload(e: React.FormEvent) {
+  async function handleUpload(e: React.FormEvent) {
     e.preventDefault();
     if (!selectedFile) {
       setUploadError("Выберите файл изображения (JPEG, PNG, WebP или AVIF).");
@@ -30,49 +32,30 @@ export function AdminMediaTab({ assets, onRefresh, onNotify }: AdminMediaTabProp
 
     setUploadError(null);
     setUploading(true);
-    setProgress(5);
+    setProgress(10);
 
-    const formData = new FormData();
-    formData.append("file", selectedFile);
-    formData.append("altText", altText.trim());
-    formData.append("focusX", String(focusX));
-    formData.append("focusY", String(focusY));
-
-    const xhr = new XMLHttpRequest();
-    xhr.open("POST", "/api/admin/media", true);
-
-    xhr.upload.onprogress = (evt) => {
-      if (evt.lengthComputable) {
-        const pct = Math.min(95, Math.round((evt.loaded / evt.total) * 100));
-        setProgress(pct);
+    try {
+      const res = await adminUploadImage(
+        selectedFile,
+        { altText: altText.trim(), focusX, focusY },
+        (pct) => setProgress(pct)
+      );
+      if (res.ok) {
+        setSelectedFile(null);
+        setAltText("");
+        if (fileInputRef.current) fileInputRef.current.value = "";
+        onNotify("Изображение оптимизировано и добавлено в медиатеку.");
+        await onRefresh();
+      } else {
+        setUploadError(
+          (res.data?.error as string) ?? "Сервер отклонил файл."
+        );
       }
-    };
-
-    xhr.onload = async () => {
+    } catch {
+      setUploadError("Ошибка при обработке изображения.");
+    } finally {
       setUploading(false);
-      setProgress(100);
-      try {
-        const data = JSON.parse(xhr.responseText || "{}") as { error?: string };
-        if (xhr.status >= 200 && xhr.status < 300) {
-          setSelectedFile(null);
-          setAltText("");
-          if (fileInputRef.current) fileInputRef.current.value = "";
-          onNotify("Изображение оптимизировано в WebP и добавлено в медиатеку.");
-          await onRefresh();
-        } else {
-          setUploadError(data.error ?? "Сервер отклонил файл.");
-        }
-      } catch {
-        setUploadError("Неожиданный ответ сервера при загрузке.");
-      }
-    };
-
-    xhr.onerror = () => {
-      setUploading(false);
-      setUploadError("Сетевая ошибка при загрузке файла.");
-    };
-
-    xhr.send(formData);
+    }
   }
 
   async function handleImageFocusClick(
@@ -85,10 +68,9 @@ export function AdminMediaTab({ assets, onRefresh, onNotify }: AdminMediaTabProp
     const clampedX = Math.max(0, Math.min(100, x));
     const clampedY = Math.max(0, Math.min(100, y));
 
-    const res = await fetch(`/api/admin/media/${asset.id}`, {
+    const res = await adminApiRequest(`/api/admin/media/${asset.id}`, {
       method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ focusX: clampedX, focusY: clampedY }),
+      body: { focusX: clampedX, focusY: clampedY },
     });
     if (res.ok) {
       setActiveFocusAssetId(null);
@@ -100,10 +82,10 @@ export function AdminMediaTab({ assets, onRefresh, onNotify }: AdminMediaTabProp
   }
 
   async function handleDelete(asset: MediaAssetWithUsage) {
-    const res = await fetch(`/api/admin/media/${asset.id}`, {
+    const res = await adminApiRequest(`/api/admin/media/${asset.id}`, {
       method: "DELETE",
     });
-    const data = (await res.json()) as { error?: string };
+    const data = res.data as { error?: string };
     if (!res.ok) {
       onNotify(data.error ?? "Не удалось удалить файл.", true);
       return;
@@ -231,7 +213,7 @@ export function AdminMediaTab({ assets, onRefresh, onNotify }: AdminMediaTabProp
                 }`}
               >
                 <img
-                  src={asset.thumbUrl || asset.url}
+                  src={withBasePath(asset.thumbUrl || asset.url)}
                   alt={asset.altText || "NOIR media"}
                   style={{ objectPosition: `${asset.focusX}% ${asset.focusY}%` }}
                   className="w-full h-full object-cover"

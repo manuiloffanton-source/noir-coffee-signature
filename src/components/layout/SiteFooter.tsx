@@ -1,11 +1,29 @@
+"use client";
+
 import Link from "next/link";
+import { useEffect, useState } from "react";
 import type { SiteSettingsRecord } from "@/lib/db/types";
+import {
+  getStaticPublicHome,
+  IS_STATIC_EXPORT,
+  STATIC_CMS_EVENT,
+} from "@/lib/staticCmsStore";
 
 interface SiteFooterProps {
   settings: SiteSettingsRecord;
 }
 
-export function SiteFooter({ settings }: SiteFooterProps) {
+export function SiteFooter({ settings: initialSettings }: SiteFooterProps) {
+  const [settings, setSettings] = useState(initialSettings);
+
+  useEffect(() => {
+    if (!IS_STATIC_EXPORT) return;
+    const sync = () => setSettings(getStaticPublicHome().settings);
+    sync();
+    window.addEventListener(STATIC_CMS_EVENT, sync);
+    return () => window.removeEventListener(STATIC_CMS_EVENT, sync);
+  }, []);
+
   const brand = settings.brandName.endsWith(".")
     ? settings.brandName.slice(0, -1)
     : settings.brandName;

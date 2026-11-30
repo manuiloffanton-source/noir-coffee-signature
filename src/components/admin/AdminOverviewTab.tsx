@@ -1,5 +1,6 @@
 "use client";
 
+import { IS_STATIC_EXPORT } from "@/lib/staticCmsStore";
 import type { AdminAuditLogRecord } from "@/lib/db/types";
 import type { AdminOverviewStats, AdminSessionInfo } from "./types";
 
@@ -62,7 +63,11 @@ export function AdminOverviewTab({
           <p className="mt-1 text-xs sm:text-sm text-[#5D554B]">
             Роль: <strong className="font-medium text-[#141414]">{adminUser.role}</strong> • Источник данных:{" "}
             <strong className="font-medium text-[#141414]">
-              {dbDriver === "supabase" ? "Supabase PostgreSQL" : "Встроенная SQLite (data/noir.sqlite)"}
+              {IS_STATIC_EXPORT
+                ? "Локальное хранилище браузера (GitHub Pages CMS)"
+                : dbDriver === "supabase"
+                  ? "Supabase PostgreSQL"
+                  : "Встроенная SQLite (data/noir.sqlite)"}
             </strong>
           </p>
         </div>
