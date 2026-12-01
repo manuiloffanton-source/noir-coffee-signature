@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import {
   AnimatePresence,
   m,
@@ -9,9 +10,7 @@ import {
   useSpring,
   useTransform,
 } from "motion/react";
-import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
-import { MagneticButton } from "@/components/home/MagneticButton";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { withBasePath, withBasePathSrcSet } from "@/lib/assets";
 import type {
   HomePageContent,
@@ -20,10 +19,19 @@ import type {
   SiteSettingsRecord,
 } from "@/lib/db/types";
 import {
-  getStaticPublicHome,
   IS_STATIC_EXPORT,
   STATIC_CMS_EVENT,
+  getStaticPublicHome,
 } from "@/lib/staticCmsStore";
+import { MagneticButton } from "./MagneticButton";
+import {
+  ArchitecturalRule,
+  ChapterRail,
+  RevealMaskTitle,
+  StudioCurtainIntro,
+  WipeImageStage,
+  type WipeImageData,
+} from "./StudioTransitions";
 
 interface HomeExperienceProps {
   content: HomePageContent;
@@ -32,1114 +40,1236 @@ interface HomeExperienceProps {
   settings: SiteSettingsRecord;
 }
 
-const EASE_NOIR: [number, number, number, number] = [0.22, 1, 0.36, 1];
+interface HeroSceneItem {
+  id: string;
+  code: string;
+  label: string;
+  badgeTitle: string;
+  badgeDetail: string;
+  desktopSrc: string;
+  desktopAvifSrcSet?: string;
+  desktopWebpSrcSet?: string;
+  mobileSrc: string;
+  mobileAvifSrcSet?: string;
+  mobileWebpSrcSet?: string;
+  alt: string;
+}
 
-const HERO_SCENES = [
-  {
-    id: "morning-cup",
-    chip: "01 · Утро",
-    tag: "ФИРМЕННЫЙ КАПУЧИНО",
-    detail: "Спешелти эспрессо · Микропена 62 °C",
-    desktopWebp: "/images/hero/hero-cappuccino-desktop.webp",
-    desktopWebpSrcSet:
-      "/images/hero/hero-cappuccino-desktop-1024.webp 1024w, /images/hero/hero-cappuccino-desktop.webp 1680w",
-    desktopAvifSrcSet:
-      "/images/hero/hero-cappuccino-desktop-1024.avif 1024w, /images/hero/hero-cappuccino-desktop-1680.avif 1680w",
-    mobileWebp: "/images/hero/hero-cappuccino-mobile.webp",
-    mobileAvifSrcSet:
-      "/images/hero/hero-cappuccino-mobile-640.avif 640w, /images/hero/hero-cappuccino-mobile-828.avif 828w",
-    alt: "Капучино с латте-артом в керамической чашке на блюдце в направленном утреннем свете",
-  },
-  {
-    id: "extraction",
-    chip: "02 · Экстракция",
-    tag: "РУЧНОЙ ПРОЛИВ",
-    detail: "93 °C · 28 сек · Точный баланс вкуса",
-    desktopWebp: "/images/editorial/extraction-desktop.webp",
-    desktopWebpSrcSet: "",
-    desktopAvifSrcSet: "/images/editorial/extraction-desktop.avif",
-    mobileWebp: "/images/editorial/extraction-mobile.webp",
-    mobileAvifSrcSet: "/images/editorial/extraction-mobile.avif",
-    alt: "Ручной пролив и экстракция спешелти кофе в баре NOIR",
-  },
-  {
-    id: "interior",
-    chip: "03 · Зал",
-    tag: "ПРОСТРАНСТВО ТИШИНЫ",
-    detail: "Травертин · Тёплый дуб · Керамика",
-    desktopWebp: "/images/space/space-bar.webp",
-    desktopWebpSrcSet: "",
-    desktopAvifSrcSet: "",
-    mobileWebp: "/images/space/space-bar.webp",
-    mobileAvifSrcSet: "",
-    alt: "Эспрессо-бар и интерьер кофейни NOIR COFFEE",
-  },
-] as const;
+interface CraftStepItem {
+  id: string;
+  num: string;
+  title: string;
+  subtitle: string;
+  description: string;
+  metricLabel: string;
+  metricValue: string;
+  desktopSrc: string;
+  mobileSrc: string;
+  alt: string;
+}
 
-const RITUAL_STEPS = [
+interface DayRhythmItem {
+  id: string;
+  time: string;
+  tabLabel: string;
+  headline: string;
+  description: string;
+  atmosphereNote: string;
+  specs: string[];
+  imageSrc: string;
+  alt: string;
+  progress: number;
+}
+
+const STUDIO_EASE: [number, number, number, number] = [0.76, 0, 0.24, 1];
+const REVEAL_EASE: [number, number, number, number] = [0.22, 1, 0.36, 1];
+
+const HERO_DEFAULT_DESKTOP = "/images/hero/hero-cappuccino-desktop.webp";
+const HERO_DEFAULT_MOBILE = "/images/hero/hero-cappuccino-mobile.webp";
+
+const RITUAL_STEPS: CraftStepItem[] = [
   {
     id: "roast",
-    number: "01",
-    label: "Зерно и обжарка",
-    title: "Собственный профиль светлой обжарки",
+    num: "01",
+    title: "Обжарка",
+    subtitle: "Светло-средний профиль · Микролоты",
     description:
-      "Отборные лоты Эфиопии и Колумбии обжариваются еженедельно небольшими батчами. Чистая сладость косточковых фруктов, тёмного какао и бергамота.",
-    meta: "OMNI ROAST · 100% ARABICA",
-    imageDesktop: "/images/editorial/beans-desktop.webp",
-    imageMobile: "/images/editorial/beans-mobile.webp",
+      "Каждая партия обжаривается небольшими циклами еженедельно, сохраняя природную сладость терруара без лишней горечи.",
+    metricLabel: "Профиль",
+    metricValue: "City / Omni · 9–11 мин",
+    desktopSrc: "/images/editorial/beans-desktop.webp",
+    mobileSrc: "/images/editorial/beans-mobile.webp",
+    alt: "Свежеобжаренные кофейные зёрна в минималистичной керамике NOIR",
   },
   {
     id: "extraction",
-    number: "02",
-    label: "Ручная экстракция",
-    title: "Точность до секунды и грамма",
+    num: "02",
+    title: "Экстракция",
+    subtitle: "Вода, температура и время",
     description:
-      "Вода с выверенной минерализацией, температура 93 °C и ручной контроль пролива. Каждый эспрессо и фильтр V60 настраивается утром под влажность дня.",
-    meta: "93 °C · 28 SEC · TDS 1.38%",
-    imageDesktop: "/images/editorial/extraction-desktop.webp",
-    imageMobile: "/images/editorial/extraction-mobile.webp",
+      "Реминерализованная вода 93°C, точный помол и спокойная рука бариста раскрывают чистую текстуру эспрессо и фильтра.",
+    metricLabel: "Стандарт",
+    metricValue: "93°C · TDS 1.38%",
+    desktopSrc: "/images/editorial/extraction-desktop.webp",
+    mobileSrc: "/images/editorial/extraction-mobile.webp",
+    alt: "Ручная экстракция кофе в керамическом фильтре",
   },
   {
-    id: "space",
-    number: "03",
-    label: "Архитектура тишины",
-    title: "Травертин, тёплый дуб и утренний свет",
+    id: "architecture",
+    num: "03",
+    title: "Архитектура",
+    subtitle: "Травертин, дуб и акустика тишины",
     description:
-      "Пространство создано для неспешного начала дня: тактильная ручная керамика, мягкая акустика и свет, который скользит по стенам без визуального шума.",
-    meta: "08:00 – 22:00 · SLOW MORNING",
-    imageDesktop: "/images/editorial/architecture-desktop.webp",
-    imageMobile: "/images/editorial/architecture-mobile.webp",
+      "Никакого визуального шума — только честные тактильные поверхности, приглушённый тёплый свет и воздух для мыслей.",
+    metricLabel: "Материалы",
+    metricValue: "Травертин · Тёмный дуб",
+    desktopSrc: "/images/editorial/architecture-desktop.webp",
+    mobileSrc: "/images/editorial/architecture-mobile.webp",
+    alt: "Архитектурный минималистичный интерьер зала NOIR COFFEE",
   },
-] as const;
+];
 
-const DAY_RHYTHMS = [
+const DAY_RHYTHMS: DayRhythmItem[] = [
   {
     id: "morning",
-    time: "08:00 · Утро",
-    title: "Первые лучи и тихий старт дня",
+    time: "08:00 — 12:00",
+    tabLabel: "Утро",
+    headline: "Первый свет и тишина у контактного бара",
     description:
-      "Солнечные блики ложатся на тёплый травертин, в баре прогревается первая пара эспрессо-машины, а воздух наполняется ароматом свежемолотого зерна и сдобной выпечки.",
-    atmosphere: "Солнечный свет · Тишина",
-    sound: "Тёплый винил и шелест газет",
-    seating: "Утренние столики у окна",
-    image: "/images/space/space-lounge.webp",
+      "Утро в NOIR начинается со свежего эспрессо-бленда, тёплой сдобной выпечки из печи и мягкого дневного света на стойке из травертина.",
+    atmosphereNote: "Акустика: мягкий винил · темп утра",
+    specs: [
+      "Свежая фильтр-воронка к открытию",
+      "Места у бара с видом на работу бариста",
+      "Спокойный свет для утренних заметок",
+    ],
+    imageSrc: "/images/space/space-bar.webp",
+    alt: "Утренняя атмосфера контактного бара NOIR COFFEE",
+    progress: 0.34,
   },
   {
     id: "day",
-    time: "13:00 · День",
-    title: "Живой ритм эспрессо-бара",
+    time: "12:00 — 17:00",
+    tabLabel: "День",
+    headline: "Фокус, длинные столы и ровный ритм дня",
     description:
-      "Момент для короткой паузы в середине дня, диалога с бариста у контактной стойки и сосредоточенной работы за длинным дубовым столом.",
-    atmosphere: "Динамика · Контактный бар",
-    sound: "Ритм экстракции и мягкий джаз",
-    seating: "Высокая стойка и дубовый стол",
-    image: "/images/space/space-bar.webp",
+      "Днём зал превращается в пространство для неспешных встреч, чтения и сосредоточенной работы в окружении натурального дерева и тёплого камня.",
+    atmosphereNote: "Акустика: эмбиент · 62 дБ",
+    specs: [
+      "Удобная посадка в лаунж-зоне",
+      "Авторские сезонные сочетания в подаче",
+      "Ровный естественный свет без бликов",
+    ],
+    imageSrc: "/images/space/space-lounge.webp",
+    alt: "Дневная лаунж-зона в NOIR COFFEE",
+    progress: 0.67,
   },
   {
     id: "evening",
-    time: "18:00 · Вечер",
-    title: "Камерный свет и глубокое тепло",
+    time: "17:00 — 22:00",
+    tabLabel: "Вечер",
+    headline: "Тёплый янтарный свет и замедление",
     description:
-      "Тёплая архитектурная подсветка вырисовывает фактуру камня и дерева, сбавляя скорость города до спокойного вечернего разговора.",
-    atmosphere: "Камерный свет · Уют",
-    sound: "Спокойный эмбиент · Без спешки",
-    seating: "Мягкая лаунж-зона",
-    image: "/images/space/space-evening.webp",
+      "Ближе к вечеру освещение приглушается, тени становятся глубже, а пространство наполняется камерной атмосферой для долгих разговоров.",
+    atmosphereNote: "Акустика: камерный джаз · 2700K свет",
+    specs: [
+      "Мягкая архитектурная подсветка 2700K",
+      "Декаф и травяные сборы без кофеина",
+      "Спокойная атмосфера до позднего вечера",
+    ],
+    imageSrc: "/images/space/space-evening.webp",
+    alt: "Вечерний приглушённый свет в кофейне NOIR COFFEE",
+    progress: 1,
   },
-] as const;
+];
 
 const MARQUEE_ITEMS = [
+  "NOIR COFFEE · SIGNATURE EDITION",
   "СВЕЖАЯ ОБЖАРКА ЕЖЕНЕДЕЛЬНО",
   "РУЧНАЯ ЭКСТРАКЦИЯ V60 & ЭСПРЕССО",
   "АРТИЗАНАЛЬНАЯ КЕРАМИКА",
-  "ТРАВЕРТИН · ТЁПЛЫЙ ДУБ · УТРЕННИЙ СВЕТ",
-  "NOIR COFFEE · SIGNATURE EDITION",
+  "ВЫПЕЧКА НА ФЕРМЕРСКОМ МАСЛЕ",
+  "АРХИТЕКТУРНОЕ ПРОСТРАНСТВО",
 ];
 
-function SplitWords({
-  text,
-  baseDelay = 0,
-  className = "",
-}: {
-  text: string;
-  baseDelay?: number;
-  className?: string;
-}) {
-  const reduceMotion = useReducedMotion();
-  const words = text.trim().split(/\s+/);
-
-  return (
-    <span className={className}>
-      {words.map((word, idx) => (
-        <span
-          key={`${word}-${idx}`}
-          className="inline-block overflow-hidden align-bottom pb-[0.06em]"
-        >
-          <m.span
-            initial={reduceMotion ? false : { y: "110%", rotate: 2.2 }}
-            animate={{ y: "0%", rotate: 0 }}
-            transition={{
-              duration: 0.68,
-              delay: baseDelay + idx * 0.07,
-              ease: EASE_NOIR,
-            }}
-            className="inline-block will-change-transform"
-          >
-            {word}
-            {idx < words.length - 1 ? "\u00A0" : ""}
-          </m.span>
-        </span>
-      ))}
-    </span>
-  );
-}
-
 /**
- * Главная страница NOIR COFFEE — Signature Edition (чистая интерактивная визитка кофейни).
- * - Акт I: Динамичный Hero с пословным масочным раскрытием, магнитной кнопкой,
- *   многослойным 3D-параллаксом и переключателем 3 атмосферных кадров прямо на первом экране.
- * - Акт II: Полноширинный кадр «Обычный день. Необыкновенный вкус.» со свободным скролл-параллаксом
- *   и интерактивным свечением (без sticky-залипания).
- * - Акт III: Интерактивные «Три ритуала NOIR» (аккордеон на Desktop + drag-свайп на Mobile).
- * - Акт IV: Интерактивная визитка «Ритм дня в NOIR» (08:00 Утро / 13:00 День / 18:00 Вечер).
- * - Акт V: Безостановочная лента marquee, сезонная акция (если активна) и приглашение с магнитными кнопками.
+ * Главная страница-витрина кофейни NOIR COFFEE со студийными переходами.
+ * Не содержит каталога меню или цен — фокусируется на атмосфере и эстетике бренда.
  */
 export function HomeExperience({
-  content: initialContent,
-  homePromotion: initialPromo,
-  settings: initialSettings,
+  content,
+  homePromotion,
+  settings,
 }: HomeExperienceProps) {
-  const [content, setContent] = useState(initialContent);
-  const [homePromotion, setHomePromotion] = useState(initialPromo);
-  const [settings, setSettings] = useState(initialSettings);
-
-  const [heroSceneIdx, setHeroSceneIdx] = useState(0);
-  const [activeRitual, setActiveRitual] = useState(0);
-  const [activeRhythm, setActiveRhythm] = useState(0);
-  const [glarePos, setGlarePos] = useState({ x: 50, y: 45 });
-  const [act2Glow, setAct2Glow] = useState({ x: 50, y: 50 });
-
   const reduceMotion = useReducedMotion();
-  const act2Ref = useRef<HTMLElement | null>(null);
 
-  // Живая синхронизация текстов и акций из браузерной CMS на GitHub Pages
+  const [liveContent, setLiveContent] = useState<HomePageContent>(content);
+  const [livePromo, setLivePromo] = useState<PromotionRecord | null>(
+    homePromotion,
+  );
+  const [liveSettings, setLiveSettings] =
+    useState<SiteSettingsRecord>(settings);
+
+  const [activeHeroIdx, setActiveHeroIdx] = useState(0);
+  const [activeCraftIdx, setActiveCraftIdx] = useState(0);
+  const [activeRhythmIdx, setActiveRhythmIdx] = useState(0);
+
+  // Синхронизация со Static CMS (без перезагрузки при правках в админке)
+  useEffect(() => {
+    setLiveContent(content);
+    setLivePromo(homePromotion);
+    setLiveSettings(settings);
+  }, [content, homePromotion, settings]);
+
   useEffect(() => {
     if (!IS_STATIC_EXPORT) return;
-    const sync = () => {
-      const next = getStaticPublicHome();
-      setContent(next.home);
-      setHomePromotion(next.homePromotion);
-      setSettings(next.settings);
+    const syncStatic = () => {
+      const snap = getStaticPublicHome();
+      setLiveContent(snap.home);
+      setLivePromo(snap.homePromotion);
+      setLiveSettings(snap.settings);
     };
-    sync();
-    window.addEventListener(STATIC_CMS_EVENT, sync);
-    return () => window.removeEventListener(STATIC_CMS_EVENT, sync);
+    syncStatic();
+    window.addEventListener(STATIC_CMS_EVENT, syncStatic);
+    window.addEventListener("storage", syncStatic);
+    return () => {
+      window.removeEventListener(STATIC_CMS_EVENT, syncStatic);
+      window.removeEventListener("storage", syncStatic);
+    };
   }, []);
 
-  // Многослойный 3D-параллакс для правого кадра Hero на Desktop
-  const rawPx = useMotionValue(0);
-  const rawPy = useMotionValue(0);
-  const rawRx = useMotionValue(0);
-  const rawRy = useMotionValue(0);
-  const springCfg = { stiffness: 120, damping: 22 };
+  const heroScenes: HeroSceneItem[] = useMemo(() => {
+    const customDesktop = liveContent.heroImageDesktopUrl || HERO_DEFAULT_DESKTOP;
+    const customMobile = liveContent.heroImageMobileUrl || HERO_DEFAULT_MOBILE;
+    const usesSeedHero =
+      customDesktop === HERO_DEFAULT_DESKTOP || !liveContent.heroImageDesktopUrl;
 
-  const photoX = useSpring(rawPx, springCfg);
-  const photoY = useSpring(rawPy, springCfg);
-  const tiltX = useSpring(rawRx, springCfg);
-  const tiltY = useSpring(rawRy, springCfg);
-  const badgeX = useTransform(photoX, (v) => v * -1.15);
-  const badgeY = useTransform(photoY, (v) => v * -1.15);
-  const frameX = useTransform(photoX, (v) => v * 0.45);
-  const frameY = useTransform(photoY, (v) => v * 0.45);
+    return [
+      {
+        id: "signature-pour",
+        code: "01",
+        label: "Ателье вкуса",
+        badgeTitle: "Signature Pour",
+        badgeDetail: "93°C · Барная подача",
+        desktopSrc: customDesktop,
+        desktopAvifSrcSet: usesSeedHero
+          ? "/images/hero/hero-cappuccino-desktop-1024.avif 1024w, /images/hero/hero-cappuccino-desktop-1680.avif 1680w"
+          : undefined,
+        desktopWebpSrcSet: usesSeedHero
+          ? "/images/hero/hero-cappuccino-desktop-1024.webp 1024w, /images/hero/hero-cappuccino-desktop.webp 1680w"
+          : undefined,
+        mobileSrc: customMobile,
+        mobileAvifSrcSet: usesSeedHero
+          ? "/images/hero/hero-cappuccino-mobile-640.avif 640w, /images/hero/hero-cappuccino-mobile-828.avif 828w"
+          : undefined,
+        alt: "Авторский кофе NOIR в минималистичной керамической чашке",
+      },
+      {
+        id: "manual-extraction",
+        code: "02",
+        label: "Ручная воронка",
+        badgeTitle: "Filter Ritual",
+        badgeDetail: "2:45 · Чистый профиль",
+        desktopSrc: "/images/editorial/extraction-desktop.webp",
+        desktopAvifSrcSet: "/images/editorial/extraction-desktop.avif 1600w",
+        mobileSrc: "/images/editorial/extraction-mobile.webp",
+        mobileAvifSrcSet: "/images/editorial/extraction-mobile.avif 900w",
+        alt: "Медленная ручная экстракция кофе в керамическом пуровере",
+      },
+      {
+        id: "quiet-space",
+        code: "03",
+        label: "Архитектура зала",
+        badgeTitle: "Stone & Oak",
+        badgeDetail: "Травертин · Тёплый свет",
+        desktopSrc: "/images/editorial/architecture-desktop.webp",
+        mobileSrc: "/images/editorial/architecture-mobile.webp",
+        alt: "Минималистичный зал кофейни NOIR COFFEE из травертина и тёмного дерева",
+      },
+    ];
+  }, [liveContent.heroImageDesktopUrl, liveContent.heroImageMobileUrl]);
 
-  function handleHeroPointerMove(e: React.PointerEvent<HTMLDivElement>) {
-    if (reduceMotion || e.pointerType === "touch") return;
-    const rect = e.currentTarget.getBoundingClientRect();
-    const nx = (e.clientX - rect.left) / rect.width - 0.5;
-    const ny = (e.clientY - rect.top) / rect.height - 0.5;
-    rawPx.set(-nx * 20);
-    rawPy.set(-ny * 16);
-    rawRx.set(ny * -5);
-    rawRy.set(nx * 6);
-    setGlarePos({
-      x: Math.round(((e.clientX - rect.left) / rect.width) * 100),
-      y: Math.round(((e.clientY - rect.top) / rect.height) * 100),
+  // Предзагрузка изображений переключения сцен (без задержки и пустого кадра при клике)
+  useEffect(() => {
+    const urls = new Set<string>();
+    heroScenes.forEach((scene) => {
+      urls.add(withBasePath(scene.desktopSrc));
+      urls.add(withBasePath(scene.mobileSrc));
     });
-  }
+    DAY_RHYTHMS.forEach((r) => urls.add(withBasePath(r.imageSrc)));
+    RITUAL_STEPS.forEach((s) => {
+      urls.add(withBasePath(s.desktopSrc));
+      urls.add(withBasePath(s.mobileSrc));
+    });
+    urls.forEach((src) => {
+      const img = new window.Image();
+      img.decoding = "async";
+      img.src = src;
+    });
+  }, [heroScenes]);
 
-  function handleHeroPointerLeave() {
-    rawPx.set(0);
-    rawPy.set(0);
-    rawRx.set(0);
-    rawRy.set(0);
-    setGlarePos({ x: 50, y: 45 });
-  }
+  const activeHeroScene = heroScenes[activeHeroIdx] ?? heroScenes[0];
 
-  // Акт II: свободный неблокирующий параллакс фонового кадра
-  const { scrollYProgress: act2Scroll } = useScroll({
+  const heroDesktopImage: WipeImageData = useMemo(
+    () => ({
+      key: `hero-desktop-${activeHeroScene.id}-${activeHeroScene.desktopSrc}`,
+      src: withBasePath(activeHeroScene.desktopSrc),
+      alt: activeHeroScene.alt,
+      avifSrcSet: activeHeroScene.desktopAvifSrcSet
+        ? withBasePathSrcSet(activeHeroScene.desktopAvifSrcSet)
+        : undefined,
+      webpSrcSet: activeHeroScene.desktopWebpSrcSet
+        ? withBasePathSrcSet(activeHeroScene.desktopWebpSrcSet)
+        : undefined,
+      sizes: "(min-width: 1024px) 54vw, 100vw",
+      imgClassName: "h-full w-full object-cover",
+    }),
+    [activeHeroScene],
+  );
+
+  const heroMobileImage: WipeImageData = useMemo(
+    () => ({
+      key: `hero-mobile-${activeHeroScene.id}-${activeHeroScene.mobileSrc}`,
+      src: withBasePath(activeHeroScene.mobileSrc),
+      alt: activeHeroScene.alt,
+      avifSrcSet: activeHeroScene.mobileAvifSrcSet
+        ? withBasePathSrcSet(activeHeroScene.mobileAvifSrcSet)
+        : undefined,
+      sizes: "100vw",
+      imgClassName: "h-full w-full object-cover",
+    }),
+    [activeHeroScene],
+  );
+
+  // 3D-наклон и глубина карточки Hero на десктопе
+  const heroStageRef = useRef<HTMLDivElement | null>(null);
+  const rawMouseX = useMotionValue(0);
+  const rawMouseY = useMotionValue(0);
+  const tiltY = useSpring(useTransform(rawMouseX, [-0.5, 0.5], [-4.5, 4.5]), {
+    stiffness: 180,
+    damping: 26,
+  });
+  const tiltX = useSpring(useTransform(rawMouseY, [-0.5, 0.5], [4.5, -4.5]), {
+    stiffness: 180,
+    damping: 26,
+  });
+  const badgeShiftX = useSpring(
+    useTransform(rawMouseX, [-0.5, 0.5], [-10, 10]),
+    { stiffness: 160, damping: 24 },
+  );
+  const badgeShiftY = useSpring(
+    useTransform(rawMouseY, [-0.5, 0.5], [-8, 8]),
+    { stiffness: 160, damping: 24 },
+  );
+
+  const handleHeroPointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (reduceMotion || !heroStageRef.current) return;
+    const rect = heroStageRef.current.getBoundingClientRect();
+    if (!rect.width || !rect.height) return;
+    rawMouseX.set((e.clientX - rect.left) / rect.width - 0.5);
+    rawMouseY.set((e.clientY - rect.top) / rect.height - 0.5);
+  };
+
+  const resetHeroPointer = () => {
+    rawMouseX.set(0);
+    rawMouseY.set(0);
+  };
+
+  // Акт II: Скролл-прогресс для широкого шторного раскрытия + параллакс без sticky
+  const act2Ref = useRef<HTMLElement | null>(null);
+  const { scrollYProgress: act2Entrance } = useScroll({
+    target: act2Ref,
+    offset: ["start end", "start 22%"],
+  });
+  const { scrollYProgress: act2Parallax } = useScroll({
     target: act2Ref,
     offset: ["start end", "end start"],
   });
-  const act2BgY = useTransform(act2Scroll, [0, 1], [-28, 28]);
-  const act2BgScale = useTransform(act2Scroll, [0, 0.5, 1], [1.1, 1.04, 1.01]);
 
-  function handleAct2Move(e: React.PointerEvent<HTMLElement>) {
-    if (reduceMotion || e.pointerType === "touch") return;
-    const rect = e.currentTarget.getBoundingClientRect();
-    setAct2Glow({
-      x: Math.round(((e.clientX - rect.left) / rect.width) * 100),
-      y: Math.round(((e.clientY - rect.top) / rect.height) * 100),
-    });
-  }
+  const act2ClipPath = useTransform(
+    act2Entrance,
+    [0, 1],
+    ["inset(6% 4% 0% 4% round 24px)", "inset(0% 0% 0% 0% round 0px)"],
+  );
+  const act2BgY = useTransform(act2Parallax, [0, 1], ["-6%", "6%"]);
+  const act2TitleLeftX = useTransform(act2Entrance, [0, 1], [-28, 0]);
+  const act2TitleRightX = useTransform(act2Entrance, [0, 1], [28, 0]);
 
-  const currentHeroScene = HERO_SCENES[heroSceneIdx] ?? HERO_SCENES[0];
-  const activeStep = RITUAL_STEPS[activeRitual] ?? RITUAL_STEPS[0];
-  const currentRhythm = DAY_RHYTHMS[activeRhythm] ?? DAY_RHYTHMS[0];
+  // Тёплое световое пятно на Акте II при движении курсора
+  const glowX = useSpring(useMotionValue(50), { stiffness: 140, damping: 28 });
+  const glowY = useSpring(useMotionValue(50), { stiffness: 140, damping: 28 });
 
-  const activeAccentClass =
-    homePromotion?.accentTone === "mocha"
-      ? "bg-sand/55 border-espresso/16 text-noir"
-      : homePromotion?.accentTone === "noir"
-        ? "bg-noir border-noir text-ivory"
-        : "bg-espresso border-espresso text-ivory";
+  const handleAct2PointerMove = (e: React.PointerEvent<HTMLElement>) => {
+    if (reduceMotion || !act2Ref.current) return;
+    const rect = act2Ref.current.getBoundingClientRect();
+    if (!rect.width || !rect.height) return;
+    glowX.set(((e.clientX - rect.left) / rect.width) * 100);
+    glowY.set(((e.clientY - rect.top) / rect.height) * 100);
+  };
 
-  function cycleRitual(dir: 1 | -1) {
-    setActiveRitual((prev) => (prev + dir + RITUAL_STEPS.length) % RITUAL_STEPS.length);
-  }
+  const glowBackground = useTransform(
+    [glowX, glowY],
+    ([x, y]) =>
+      `radial-gradient(460px circle at ${x}% ${y}%, rgba(196, 169, 142, 0.16), transparent 68%)`,
+  );
+
+  // Акт III (мобильный): WipeImageData и свайп
+  const activeCraftStep = RITUAL_STEPS[activeCraftIdx] ?? RITUAL_STEPS[0];
+  const craftMobileImage: WipeImageData = useMemo(
+    () => ({
+      key: `craft-mobile-${activeCraftStep.id}`,
+      src: withBasePath(activeCraftStep.mobileSrc),
+      alt: activeCraftStep.alt,
+      imgClassName: "h-full w-full object-cover",
+    }),
+    [activeCraftStep],
+  );
+
+  // Акт IV: Ритм дня и WipeImageData
+  const activeRhythm = DAY_RHYTHMS[activeRhythmIdx] ?? DAY_RHYTHMS[0];
+  const rhythmImageData: WipeImageData = useMemo(
+    () => ({
+      key: `rhythm-${activeRhythm.id}`,
+      src: withBasePath(activeRhythm.imageSrc),
+      alt: activeRhythm.alt,
+      imgClassName: "h-full w-full object-cover",
+    }),
+    [activeRhythm],
+  );
+
+  const heroLine1 = liveContent.heroTitleLine1 || "Искусство";
+  const heroLine2 = liveContent.heroTitleLine2 || "быть в моменте";
 
   return (
-    <main id="hero" className="relative bg-ivory text-noir">
-      {/* =====================================================================
-          АКТ I: DESKTOP HERO (>= 1024px) — каскад слов, 3D-слои, смена сцен, магнит
-         ===================================================================== */}
+    <main className="relative overflow-x-clip bg-[#F6F1E9] text-[#161210]">
+      <StudioCurtainIntro />
+      <ChapterRail />
+
+      {/* ===================================================================== */}
+      {/* АКТ I · HERO ВИТРИНЫ                                                 */}
+      {/* ===================================================================== */}
       <section
-        aria-label="Первый экран NOIR COFFEE"
-        className="hero-shell relative hidden w-full overflow-hidden bg-ivory pt-[76px] lg:flex"
+        id="hero"
+        className="relative flex min-h-[calc(100svh-5rem)] flex-col justify-between pb-10 pt-5 lg:min-h-[calc(100svh-5.5rem)] lg:py-10"
       >
-        <div className="relative z-10 flex w-[45%] shrink-0 flex-col justify-between px-12 pt-10 pb-8 xl:px-16">
-          <div className="my-auto">
-            <m.div
-              initial={reduceMotion ? false : { opacity: 0.9, y: 8 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.45, ease: EASE_NOIR }}
-              className="mb-7 flex items-center gap-3"
-            >
-              <span className="relative flex h-2 w-2" aria-hidden="true">
-                {!reduceMotion && (
+        <div className="mx-auto w-full max-w-[1380px] px-5 sm:px-8 lg:px-12">
+          {/* Desktop композиция Hero */}
+          <div className="hidden lg:grid lg:grid-cols-12 lg:items-center lg:gap-10">
+            <div className="col-span-6 pr-4">
+              <m.div
+                initial={reduceMotion ? false : { opacity: 0, y: 12 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.55, delay: 0.14, ease: REVEAL_EASE }}
+                className="mb-5 flex items-center gap-3"
+              >
+                <span className="inline-block h-px w-8 bg-[#8C745D]" />
+                <span className="font-sans text-[11px] uppercase tracking-[0.26em] text-[#7A624B]">
+                  {liveContent.heroEyebrow}
+                </span>
+              </m.div>
+
+              <h1 className="font-serif text-[clamp(3.3rem,5.4vw,5.4rem)] font-light leading-[0.98] tracking-[-0.02em] text-[#161210]">
+                <span className="block overflow-hidden pb-[0.06em] -mb-[0.06em]">
                   <m.span
-                    animate={{ scale: [1, 1.9, 1], opacity: [0.65, 0, 0.65] }}
-                    transition={{ repeat: Infinity, duration: 2.4, ease: "easeInOut" }}
-                    className="absolute inset-0 rounded-full bg-mocha"
-                  />
-                )}
-                <span className="relative h-2 w-2 rounded-full bg-mocha" />
-              </span>
-              <m.span
-                initial={reduceMotion ? false : { scaleX: 0 }}
-                animate={{ scaleX: 1 }}
-                transition={{ duration: 0.65, ease: EASE_NOIR, delay: 0.08 }}
-                className="h-px w-8 origin-left bg-mocha/70"
-                aria-hidden="true"
-              />
-              <span className="text-[11px] font-medium uppercase tracking-[0.26em] text-mocha-ink">
-                {content.heroEyebrow}
-              </span>
-            </m.div>
-
-            <h1 className="font-serif text-[clamp(3.3rem,4.7vw,5rem)] font-normal leading-[0.98] tracking-[-0.025em] text-noir">
-              <span className="block whitespace-nowrap">
-                <SplitWords text={content.heroTitleLine1} baseDelay={0.04} />
-              </span>
-              <span className="block italic text-espresso">
-                <SplitWords text={content.heroTitleLine2} baseDelay={0.18} />
-              </span>
-            </h1>
-
-            <m.p
-              initial={reduceMotion ? false : { opacity: 0.01, y: 14 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.55, ease: EASE_NOIR, delay: 0.34 }}
-              className="mt-7 max-w-[33ch] text-[15.5px] leading-[1.64] text-espresso/85"
-            >
-              {content.heroSubtitle}
-            </m.p>
-
-            <m.div
-              initial={reduceMotion ? false : { opacity: 0.01, y: 14 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.55, ease: EASE_NOIR, delay: 0.42 }}
-              className="mt-8 flex flex-wrap items-center gap-5"
-            >
-              <MagneticButton>
-                <Link
-                  href="/menu"
-                  className="noir-cta group inline-flex min-h-[54px] min-w-[238px] items-center justify-between gap-7 bg-noir px-7 text-[11.5px] font-medium uppercase tracking-[0.2em] text-ivory"
-                >
-                  <span>{content.heroCtaLabel}</span>
-                  <svg
-                    width="28"
-                    height="11"
-                    viewBox="0 0 28 12"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="1.2"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    aria-hidden="true"
-                    className="transition-transform duration-500 [transition-timing-function:var(--ease-noir)] group-hover:translate-x-1.5"
+                    initial={reduceMotion ? false : { y: "108%", rotate: 1.5 }}
+                    animate={{ y: "0%", rotate: 0 }}
+                    transition={{
+                      duration: 0.72,
+                      delay: 0.2,
+                      ease: REVEAL_EASE,
+                    }}
+                    className="block origin-bottom-left will-change-transform"
                   >
-                    <circle cx="2" cy="6" r="1.2" fill="currentColor" stroke="none" />
-                    <path d="M5.5 6h20.5" />
-                    <path d="m21.5 1.75 4.75 4.25-4.75 4.25" />
-                  </svg>
-                </Link>
-              </MagneticButton>
-
-              <Link
-                href="/about"
-                className="inline-flex min-h-[44px] items-center border-b border-espresso/28 pb-0.5 text-[11px] font-medium uppercase tracking-[0.2em] text-espresso transition-colors hover:border-noir hover:text-noir"
-              >
-                О пространстве
-              </Link>
-            </m.div>
-          </div>
-
-          <div className="flex items-center justify-between gap-4 border-t border-espresso/12 pt-5 text-[11px] uppercase tracking-[0.18em] text-espresso/65">
-            <span>{content.heroFootnoteLeft}</span>
-            <div className="flex items-center gap-3">
-              <span
-                className="relative h-4 w-[1px] overflow-hidden bg-espresso/20"
-                aria-hidden="true"
-              >
-                {!reduceMotion && (
+                    {heroLine1}
+                  </m.span>
+                </span>
+                <span className="block overflow-hidden pb-[0.08em] -mb-[0.08em]">
                   <m.span
-                    animate={{ y: ["-100%", "100%"] }}
-                    transition={{ repeat: Infinity, duration: 1.7, ease: "easeInOut" }}
-                    className="absolute inset-x-0 top-0 h-2 bg-mocha"
-                  />
-                )}
-              </span>
-              <span>{settings.hours.replace("Ежедневно · ", "")}</span>
-            </div>
-          </div>
-        </div>
+                    initial={reduceMotion ? false : { y: "108%", rotate: 1.5 }}
+                    animate={{ y: "0%", rotate: 0 }}
+                    transition={{
+                      duration: 0.74,
+                      delay: 0.3,
+                      ease: REVEAL_EASE,
+                    }}
+                    className="block origin-bottom-left italic text-[#5B4837] will-change-transform"
+                  >
+                    {heroLine2}
+                  </m.span>
+                </span>
+              </h1>
 
-        {/* Правый многослойный интерактивный кадр с 3D-наклоном, бликом и сменой сцен */}
-        <div
-          onPointerMove={handleHeroPointerMove}
-          onPointerLeave={handleHeroPointerLeave}
-          style={{ perspective: 1200 }}
-          className="relative flex-1 overflow-hidden border-l border-espresso/12 bg-sand"
-        >
-          <AnimatePresence mode="wait" initial={false}>
-            <m.div
-              key={currentHeroScene.id}
-              initial={reduceMotion ? false : { opacity: 0.3, scale: 1.07 }}
-              animate={{ opacity: 1, scale: 1 }}
-              exit={reduceMotion ? undefined : { opacity: 0.25, scale: 0.99 }}
-              transition={{ duration: 0.5, ease: EASE_NOIR }}
-              style={
-                reduceMotion
-                  ? undefined
-                  : { x: photoX, y: photoY, rotateX: tiltX, rotateY: tiltY }
-              }
-              className="h-full w-full will-change-transform"
-            >
-              <picture className="block h-full w-full">
-                {currentHeroScene.desktopAvifSrcSet && (
-                  <source
-                    type="image/avif"
-                    srcSet={withBasePathSrcSet(currentHeroScene.desktopAvifSrcSet)}
-                    sizes="55vw"
-                  />
-                )}
-                {currentHeroScene.desktopWebpSrcSet && (
-                  <source
-                    type="image/webp"
-                    srcSet={withBasePathSrcSet(currentHeroScene.desktopWebpSrcSet)}
-                    sizes="55vw"
-                  />
-                )}
-                <img
-                  src={withBasePath(currentHeroScene.desktopWebp)}
-                  width={1680}
-                  height={1120}
-                  alt={currentHeroScene.alt}
-                  fetchPriority="high"
-                  decoding="async"
-                  className="h-full w-full scale-[1.04] object-cover object-center"
-                />
-              </picture>
-            </m.div>
-          </AnimatePresence>
+              <ArchitecturalRule className="my-7 max-w-md" delay={0.38} />
 
-          {/* Декоративный параллакс-слой внутренней тонкой рамки */}
-          {!reduceMotion && (
-            <m.div
-              aria-hidden="true"
-              style={{ x: frameX, y: frameY }}
-              className="pointer-events-none absolute inset-6 border border-ivory/22"
-            />
-          )}
-
-          {/* Интерактивный световой блик за курсором */}
-          {!reduceMotion && (
-            <div
-              aria-hidden="true"
-              style={{
-                background: `radial-gradient(circle 360px at ${glarePos.x}% ${glarePos.y}%, rgba(255,248,236,0.2), transparent 72%)`,
-              }}
-              className="pointer-events-none absolute inset-0"
-            />
-          )}
-
-          {/* Плавающая editorial-плашка в глубине кадра (движется в противофазе) */}
-          <m.div
-            style={reduceMotion ? undefined : { x: badgeX, y: badgeY }}
-            className="pointer-events-none absolute bottom-16 left-8 z-20 hidden max-w-[260px] border border-ivory/35 bg-noir/72 px-4 py-3 text-ivory backdrop-blur-md xl:block"
-          >
-            <p className="text-[9.5px] font-medium uppercase tracking-[0.24em] text-sand">
-              {currentHeroScene.tag}
-            </p>
-            <p className="mt-1 text-[12px] text-ivory/90">{currentHeroScene.detail}</p>
-          </m.div>
-
-          {/* Интерактивный переключатель 3 атмосферных сцен визитки */}
-          <div
-            role="tablist"
-            aria-label="Сцены первого экрана"
-            className="absolute right-6 bottom-6 left-6 z-20 flex flex-wrap items-center justify-end gap-2"
-          >
-            {HERO_SCENES.map((scene, idx) => {
-              const active = idx === heroSceneIdx;
-              return (
-                <button
-                  key={scene.id}
-                  type="button"
-                  role="tab"
-                  aria-selected={active}
-                  onClick={() => setHeroSceneIdx(idx)}
-                  className={`relative cursor-pointer border px-3.5 py-2 text-[10.5px] font-medium uppercase tracking-[0.16em] backdrop-blur-md transition-colors ${
-                    active
-                      ? "border-ivory text-noir"
-                      : "border-ivory/35 bg-noir/45 text-ivory/90 hover:bg-noir/70"
-                  }`}
-                >
-                  {active && (
-                    <m.span
-                      layoutId={reduceMotion ? undefined : "heroSceneDesktopPill"}
-                      transition={{ duration: 0.28, ease: EASE_NOIR }}
-                      className="absolute inset-0 bg-ivory"
-                    />
-                  )}
-                  <span className="relative z-10">{scene.chip}</span>
-                </button>
-              );
-            })}
-          </div>
-        </div>
-      </section>
-
-      {/* =====================================================================
-          АКТ I: MOBILE HERO (< 1024px) — первый экран полностью в 100svh + смена сцен
-         ===================================================================== */}
-      <section
-        aria-label="Первый экран NOIR COFFEE — мобильная версия"
-        className="hero-shell flex w-full flex-col bg-ivory pt-[calc(56px+env(safe-area-inset-top,0px))] lg:hidden"
-      >
-        <div className="px-5 pt-4 pb-3.5 sm:px-8 md:px-12 md:pt-7 md:pb-5">
-          <div className="mb-2.5 flex items-center gap-2.5">
-            <span className="h-1.5 w-1.5 rounded-full bg-mocha" aria-hidden="true" />
-            <span className="h-px w-5 bg-mocha/65" aria-hidden="true" />
-            <p className="text-[10.5px] font-medium uppercase tracking-[0.26em] text-mocha-ink">
-              {content.heroEyebrow}
-            </p>
-          </div>
-          <h1 className="font-serif text-[clamp(2.2rem,9.2vw,3.15rem)] font-normal leading-[0.98] tracking-[-0.024em] text-noir md:text-[clamp(3.2rem,6.4vw,4.1rem)]">
-            <span className="block whitespace-nowrap">
-              <SplitWords text={content.heroTitleLine1} baseDelay={0.02} />
-            </span>
-            <span className="block italic text-espresso">
-              <SplitWords text={content.heroTitleLine2} baseDelay={0.14} />
-            </span>
-          </h1>
-        </div>
-
-        <div className="relative min-h-[235px] flex-1 overflow-hidden border-y border-espresso/12 bg-sand md:mx-12 md:border">
-          <AnimatePresence mode="wait" initial={false}>
-            <m.div
-              key={currentHeroScene.id}
-              initial={reduceMotion ? false : { opacity: 0.3, scale: 1.06 }}
-              animate={{ opacity: 1, scale: 1 }}
-              exit={reduceMotion ? undefined : { opacity: 0.25 }}
-              transition={{ duration: 0.42, ease: EASE_NOIR }}
-              className="absolute inset-0 h-full w-full"
-            >
-              <picture className="absolute inset-0 block h-full w-full">
-                {currentHeroScene.mobileAvifSrcSet && (
-                  <source
-                    type="image/avif"
-                    srcSet={withBasePathSrcSet(currentHeroScene.mobileAvifSrcSet)}
-                    sizes="100vw"
-                  />
-                )}
-                <img
-                  src={withBasePath(currentHeroScene.mobileWebp)}
-                  width={1080}
-                  height={1860}
-                  alt={currentHeroScene.alt}
-                  fetchPriority="high"
-                  decoding="sync"
-                  className="h-full w-full object-cover object-center"
-                />
-              </picture>
-            </m.div>
-          </AnimatePresence>
-
-          {/* Компактный переключатель сцен поверх нижней кромки мобильного фото */}
-          <div className="absolute inset-x-3 bottom-2.5 z-10 flex justify-center gap-1.5">
-            {HERO_SCENES.map((scene, idx) => {
-              const active = idx === heroSceneIdx;
-              return (
-                <button
-                  key={scene.id}
-                  type="button"
-                  onClick={() => setHeroSceneIdx(idx)}
-                  className={`relative cursor-pointer border px-2.5 py-1 text-[9.5px] font-medium uppercase tracking-[0.12em] backdrop-blur-md transition-colors ${
-                    active
-                      ? "border-ivory bg-ivory text-noir"
-                      : "border-ivory/40 bg-noir/45 text-ivory/95"
-                  }`}
-                >
-                  {scene.chip}
-                </button>
-              );
-            })}
-          </div>
-        </div>
-
-        <div className="px-5 pt-4 pb-6 sm:px-8 md:px-12 md:pt-6 md:pb-9">
-          <p className="max-w-[34ch] text-[14.5px] leading-[1.52] text-espresso/88 sm:text-[15px]">
-            {content.heroSubtitle}
-          </p>
-
-          <div className="mt-4 sm:mt-5">
-            <Link
-              href="/menu"
-              className="noir-cta group inline-flex min-h-[50px] w-full items-center justify-between gap-6 bg-noir px-6 text-[11.5px] font-medium uppercase tracking-[0.2em] text-ivory sm:w-auto sm:min-w-[260px]"
-            >
-              <span>{content.heroCtaLabel}</span>
-              <svg
-                width="26"
-                height="11"
-                viewBox="0 0 28 12"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="1.2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                aria-hidden="true"
-                className="transition-transform duration-500 [transition-timing-function:var(--ease-noir)] group-hover:translate-x-1.5"
+              <m.p
+                initial={reduceMotion ? false : { opacity: 0, y: 14 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.6, delay: 0.42, ease: REVEAL_EASE }}
+                className="max-w-lg font-sans text-base leading-relaxed text-[#4F4740]"
               >
-                <circle cx="2" cy="6" r="1.2" fill="currentColor" stroke="none" />
-                <path d="M5.5 6h20.5" />
-                <path d="m21.5 1.75 4.75 4.25-4.75 4.25" />
-              </svg>
-            </Link>
-          </div>
-        </div>
-      </section>
+                {liveContent.heroSubtitle}
+              </m.p>
 
-      {/* =====================================================================
-          АКТ II: Полноширинный кадр «Обычный день. Необыкновенный вкус.»
-          (свободный неблокирующий параллакс + живое свечение курсора, без sticky)
-         ===================================================================== */}
-      <section
-        ref={act2Ref}
-        onPointerMove={handleAct2Move}
-        aria-label="Ритуал тишины NOIR"
-        className="relative flex min-h-[68svh] w-full items-center justify-center overflow-hidden bg-espresso text-ivory lg:min-h-[82svh]"
-      >
-        <m.div
-          style={reduceMotion ? undefined : { y: act2BgY, scale: act2BgScale }}
-          className="absolute inset-0 overflow-hidden bg-noir will-change-transform"
-        >
-          <img
-            src={withBasePath(content.storyImageUrl)}
-            alt=""
-            width={1080}
-            height={1446}
-            loading="lazy"
-            decoding="async"
-            className="h-full w-full object-cover object-center"
-          />
-          <div aria-hidden="true" className="absolute inset-0 bg-noir/55" />
-          {!reduceMotion && (
-            <div
-              aria-hidden="true"
-              style={{
-                background: `radial-gradient(circle 420px at ${act2Glow.x}% ${act2Glow.y}%, rgba(214,193,167,0.14), transparent 72%)`,
-              }}
-              className="pointer-events-none absolute inset-0"
-            />
-          )}
-        </m.div>
-
-        <m.div
-          initial={reduceMotion ? false : { opacity: 0.92, y: 18 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true, amount: 0.25 }}
-          transition={{ duration: 0.6, ease: EASE_NOIR }}
-          className="relative z-10 mx-auto max-w-[920px] px-6 py-20 text-center sm:px-10"
-        >
-          <p className="text-[11px] font-medium uppercase tracking-[0.34em] text-sand">
-            {content.storyEyebrow}
-          </p>
-          <p className="mt-4 font-serif text-[clamp(2.6rem,5.8vw,5.4rem)] font-normal leading-[0.98] tracking-[-0.025em] text-ivory">
-            {content.storyTitleLine1}{" "}
-            <span className="block italic text-sand">{content.storyTitleLine2}</span>
-          </p>
-          <m.div
-            initial={reduceMotion ? false : { scaleX: 0 }}
-            whileInView={{ scaleX: 1 }}
-            viewport={{ once: true, amount: 0.3 }}
-            transition={{ duration: 0.7, ease: EASE_NOIR, delay: 0.1 }}
-            className="mx-auto mt-7 h-px w-48 origin-center bg-ivory/45"
-            aria-hidden="true"
-          />
-          <div className="mt-5 flex flex-wrap items-center justify-center gap-4 text-[11px] uppercase tracking-[0.24em] text-ivory/75 sm:gap-8">
-            <span>{content.storyCaptionLeft}</span>
-            <span>·</span>
-            <span>{content.storyCaptionRight}</span>
-          </div>
-        </m.div>
-      </section>
-
-      {/* =====================================================================
-          АКТ III: Интерактивные «Три ритуала NOIR» (аккордеон Desktop + drag-свайп Mobile)
-         ===================================================================== */}
-      <section
-        aria-label="Три ритуала NOIR"
-        className="border-t border-ivory/10 bg-espresso px-5 py-16 text-ivory sm:px-8 md:px-12 lg:px-14 lg:py-24 xl:px-20"
-      >
-        <div className="mx-auto max-w-[1440px]">
-          <div className="flex flex-col justify-between gap-4 border-b border-ivory/14 pb-8 lg:flex-row lg:items-end">
-            <div>
-              <p className="text-[10.5px] font-medium uppercase tracking-[0.28em] text-sand">
-                Искусство процесса
-              </p>
-              <h2 className="mt-2 font-serif text-[clamp(2rem,4.5vw,3.5rem)] font-normal leading-[1.04] tracking-[-0.02em]">
-                Три ритуала <span className="italic text-sand">NOIR.</span>
-              </h2>
-            </div>
-            <p className="max-w-[40ch] text-[14px] leading-[1.6] text-ivory/78">
-              Наведите или нажмите на этап, чтобы раскрыть подход NOIR к зерну, экстракции и архитектуре пространства.
-            </p>
-          </div>
-
-          {/* Desktop: 3 горизонтально раскрывающиеся панели с layout spring */}
-          <div className="mt-8 hidden gap-4 lg:flex lg:h-[460px]">
-            {RITUAL_STEPS.map((step, idx) => {
-              const isSelected = activeRitual === idx;
-              return (
-                <m.button
-                  key={step.id}
-                  type="button"
-                  layout={!reduceMotion}
-                  onMouseEnter={() => setActiveRitual(idx)}
-                  onClick={() => setActiveRitual(idx)}
-                  transition={{ duration: 0.45, ease: EASE_NOIR }}
-                  className={`group relative flex cursor-pointer flex-col justify-between overflow-hidden border border-ivory/15 p-7 text-left transition-colors ${
-                    isSelected ? "flex-[2.2] bg-noir" : "flex-[1] bg-noir/45 hover:bg-noir/75"
-                  }`}
-                >
-                  <img
-                    src={withBasePath(step.imageDesktop)}
-                    alt={step.title}
-                    width={1080}
-                    height={800}
-                    loading="lazy"
-                    decoding="async"
-                    className={`absolute inset-0 h-full w-full object-cover transition-all duration-700 ${
-                      isSelected ? "scale-100 opacity-50" : "scale-105 opacity-28 group-hover:opacity-40"
-                    }`}
-                  />
-                  <div
-                    aria-hidden="true"
-                    className="absolute inset-0 bg-gradient-to-t from-noir via-noir/45 to-noir/25"
-                  />
-
-                  <div className="relative z-10 flex items-center justify-between gap-2">
-                    <span className="text-[11px] font-medium tracking-[0.24em] text-sand">
-                      {step.number} · {step.label}
+              <m.div
+                initial={reduceMotion ? false : { opacity: 0, y: 14 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.6, delay: 0.5, ease: REVEAL_EASE }}
+                className="mt-8 flex flex-wrap items-center gap-5"
+              >
+                <MagneticButton strength={0.28}>
+                  <Link
+                    href="/menu"
+                    className="noir-cta inline-flex items-center gap-3 rounded-full px-7 py-3.5 font-sans text-xs font-medium uppercase tracking-[0.2em]"
+                  >
+                    <span>{liveContent.heroCtaLabel || "Смотреть меню"}</span>
+                    <span aria-hidden="true" className="text-sm leading-none">
+                      →
                     </span>
-                    <span
-                      className={`h-2 w-2 rounded-full transition-colors ${
-                        isSelected ? "bg-sand" : "bg-ivory/30"
-                      }`}
-                    />
-                  </div>
+                  </Link>
+                </MagneticButton>
 
-                  <div className="relative z-10 mt-auto">
-                    <h3 className="font-serif text-[28px] font-normal leading-tight text-ivory">
-                      {step.title}
-                    </h3>
-                    {isSelected && (
-                      <m.div
-                        initial={reduceMotion ? false : { opacity: 0, y: 10 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        transition={{ duration: 0.3 }}
-                        className="mt-3 max-w-[46ch]"
-                      >
-                        <p className="text-[14px] leading-[1.6] text-ivory/85">
-                          {step.description}
-                        </p>
-                        <p className="mt-4 text-[10px] font-medium uppercase tracking-[0.22em] text-sand">
-                          {step.meta}
-                        </p>
-                      </m.div>
-                    )}
-                  </div>
-                </m.button>
-              );
-            })}
+                <Link
+                  href="/about"
+                  className="group inline-flex items-center gap-2 border-b border-[#161210]/25 pb-1 font-sans text-xs uppercase tracking-[0.2em] text-[#161210] transition-colors hover:border-[#8C745D] hover:text-[#6E5741]"
+                >
+                  <span>О кофейне</span>
+                  <span
+                    aria-hidden="true"
+                    className="transition-transform duration-300 group-hover:translate-x-1"
+                  >
+                    ↗
+                  </span>
+                </Link>
+              </m.div>
+
+              {/* Селектор сцен витрины */}
+              <m.div
+                initial={reduceMotion ? false : { opacity: 0 }}
+                animate={{ opacity: 1 }}
+                transition={{ duration: 0.6, delay: 0.58 }}
+                className="mt-10 flex flex-wrap items-center gap-2.5"
+              >
+                <span className="mr-2 font-sans text-[10px] uppercase tracking-[0.22em] text-[#7D7369]">
+                  Атмосфера:
+                </span>
+                {heroScenes.map((scene, idx) => {
+                  const active = idx === activeHeroIdx;
+                  return (
+                    <button
+                      key={scene.id}
+                      type="button"
+                      onClick={() => setActiveHeroIdx(idx)}
+                      aria-pressed={active}
+                      className={`relative rounded-full border px-3.5 py-1.5 font-sans text-[11px] uppercase tracking-[0.16em] transition-colors ${
+                        active
+                          ? "border-[#161210] text-[#F6F1E9]"
+                          : "border-[#161210]/15 bg-[#EFE8DC]/70 text-[#5C534B] hover:border-[#8C745D]/50 hover:text-[#161210]"
+                      }`}
+                    >
+                      {active && (
+                        <m.span
+                          layoutId="heroScenePill"
+                          transition={{
+                            type: "spring",
+                            stiffness: 320,
+                            damping: 30,
+                          }}
+                          className="absolute inset-0 -z-10 rounded-full bg-[#161210]"
+                        />
+                      )}
+                      <span>
+                        {scene.code} · {scene.label}
+                      </span>
+                    </button>
+                  );
+                })}
+              </m.div>
+            </div>
+
+            {/* Правая 3D-сцена со шторным переходом WipeImageStage */}
+            <div
+              ref={heroStageRef}
+              onPointerMove={handleHeroPointerMove}
+              onPointerLeave={resetHeroPointer}
+              className="col-span-6"
+              style={{ perspective: 1200 }}
+            >
+              <m.div
+                initial={reduceMotion ? false : { opacity: 0, scale: 0.96 }}
+                animate={{ opacity: 1, scale: 1 }}
+                transition={{ duration: 0.72, delay: 0.2, ease: STUDIO_EASE }}
+                style={
+                  reduceMotion
+                    ? undefined
+                    : {
+                        rotateX: tiltX,
+                        rotateY: tiltY,
+                        transformStyle: "preserve-3d",
+                      }
+                }
+                className="relative aspect-[4/4.35] w-full overflow-hidden rounded-[26px] border border-[#161210]/10 bg-[#E5DDD0] shadow-[0_28px_60px_-24px_rgba(22,18,16,0.28)]"
+              >
+                <WipeImageStage
+                  image={heroDesktopImage}
+                  direction="horizontal"
+                  className="h-full w-full"
+                />
+
+                {/* Тонкая внутренняя рамка глубины */}
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-3 z-20 rounded-[18px] border border-[#F6F1E9]/25"
+                />
+
+                {/* Плавающий бейдж с параллакс-смещением */}
+                <m.div
+                  style={
+                    reduceMotion
+                      ? undefined
+                      : { x: badgeShiftX, y: badgeShiftY }
+                  }
+                  className="absolute bottom-6 left-6 right-6 z-30 flex items-center justify-between gap-4 rounded-2xl border border-[#F6F1E9]/25 bg-[#161210]/72 px-5 py-3.5 text-[#F6F1E9] backdrop-blur-md"
+                >
+                  <AnimatePresence mode="wait">
+                    <m.div
+                      key={activeHeroScene.id}
+                      initial={reduceMotion ? false : { opacity: 0, y: 6 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      exit={reduceMotion ? undefined : { opacity: 0, y: -6 }}
+                      transition={{ duration: 0.25 }}
+                    >
+                      <p className="font-sans text-[10px] uppercase tracking-[0.22em] text-[#D7C3AE]">
+                        {activeHeroScene.code} · {activeHeroScene.label}
+                      </p>
+                      <p className="mt-0.5 font-serif text-lg tracking-wide">
+                        {activeHeroScene.badgeTitle} —{" "}
+                        <span className="font-sans text-xs text-[#E7DDD0]/90">
+                          {activeHeroScene.badgeDetail}
+                        </span>
+                      </p>
+                    </m.div>
+                  </AnimatePresence>
+
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setActiveHeroIdx((prev) => (prev + 1) % heroScenes.length)
+                    }
+                    aria-label="Следующая сцена атмосферы"
+                    className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-[#F6F1E9]/30 bg-[#F6F1E9]/10 text-sm text-[#F6F1E9] transition-colors hover:bg-[#F6F1E9] hover:text-[#161210]"
+                  >
+                    →
+                  </button>
+                </m.div>
+              </m.div>
+            </div>
           </div>
 
-          {/* Mobile: тактильные табы + горизонтальный свайп пальцем */}
-          <div className="mt-6 lg:hidden">
-            <div className="flex gap-2 overflow-x-auto no-scrollbar pb-2">
-              {RITUAL_STEPS.map((step, idx) => {
-                const active = activeRitual === idx;
+          {/* Mobile композиция Hero — помещается на 390x844 выше линии сгиба */}
+          <div className="flex flex-col gap-5 lg:hidden">
+            <div>
+              <p className="mb-2 flex items-center gap-2 font-sans text-[10px] uppercase tracking-[0.24em] text-[#7A624B]">
+                <span className="inline-block h-px w-5 bg-[#8C745D]" />
+                {liveContent.heroEyebrow}
+              </p>
+              <h1 className="font-serif text-[2.45rem] font-light leading-[0.98] tracking-[-0.02em] text-[#161210]">
+                <span className="block">{heroLine1}</span>
+                <span className="block italic text-[#5B4837]">{heroLine2}</span>
+              </h1>
+              <p className="mt-3 font-sans text-sm leading-relaxed text-[#4F4740]">
+                {liveContent.heroSubtitle}
+              </p>
+              <div className="mt-4 flex flex-wrap items-center gap-3">
+                <MagneticButton strength={0.18}>
+                  <Link
+                    href="/menu"
+                    className="noir-cta inline-flex items-center gap-2.5 rounded-full px-5 py-2.5 font-sans text-[11px] font-medium uppercase tracking-[0.18em]"
+                  >
+                    <span>{liveContent.heroCtaLabel || "Смотреть меню"}</span>
+                    <span aria-hidden="true">→</span>
+                  </Link>
+                </MagneticButton>
+                <Link
+                  href="/contacts"
+                  className="inline-flex items-center gap-1.5 border-b border-[#161210]/25 pb-0.5 font-sans text-[11px] uppercase tracking-[0.18em] text-[#161210]"
+                >
+                  <span>Визит</span>
+                  <span aria-hidden="true">↗</span>
+                </Link>
+              </div>
+            </div>
+
+            <div className="relative aspect-[4/3.6] w-full overflow-hidden rounded-2xl border border-[#161210]/10 bg-[#E5DDD0]">
+              <WipeImageStage
+                image={heroMobileImage}
+                direction="horizontal"
+                className="h-full w-full"
+              />
+              <div className="absolute bottom-3 left-3 right-3 z-30 flex items-center justify-between rounded-xl border border-[#F6F1E9]/20 bg-[#161210]/72 px-3.5 py-2.5 text-[#F6F1E9] backdrop-blur-md">
+                <div>
+                  <p className="font-sans text-[9px] uppercase tracking-[0.2em] text-[#D7C3AE]">
+                    {activeHeroScene.code} · {activeHeroScene.label}
+                  </p>
+                  <p className="font-serif text-sm">{activeHeroScene.badgeTitle}</p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() =>
+                    setActiveHeroIdx((prev) => (prev + 1) % heroScenes.length)
+                  }
+                  aria-label="Переключить кадр витрины"
+                  className="rounded-full border border-[#F6F1E9]/30 px-3 py-1 font-sans text-[10px] uppercase tracking-[0.16em]"
+                >
+                  Далее →
+                </button>
+              </div>
+            </div>
+
+            <div className="no-scrollbar flex items-center gap-2 overflow-x-auto pb-1">
+              {heroScenes.map((scene, idx) => {
+                const active = idx === activeHeroIdx;
                 return (
                   <button
-                    key={step.id}
+                    key={scene.id}
                     type="button"
-                    onClick={() => setActiveRitual(idx)}
-                    className={`relative shrink-0 cursor-pointer border px-3.5 py-2.5 text-[11px] font-medium uppercase tracking-[0.14em] transition-colors ${
+                    onClick={() => setActiveHeroIdx(idx)}
+                    aria-pressed={active}
+                    className={`shrink-0 rounded-full border px-3 py-1 font-sans text-[10px] uppercase tracking-[0.16em] transition-colors ${
                       active
-                        ? "border-sand text-noir"
-                        : "border-ivory/20 bg-noir/40 text-ivory/82"
+                        ? "border-[#161210] bg-[#161210] text-[#F6F1E9]"
+                        : "border-[#161210]/15 bg-[#EFE8DC] text-[#5C534B]"
                     }`}
                   >
-                    {active && (
-                      <m.span
-                        layoutId={reduceMotion ? undefined : "mobileRitualPill"}
-                        transition={{ duration: 0.25, ease: EASE_NOIR }}
-                        className="absolute inset-0 bg-sand"
-                      />
-                    )}
-                    <span className="relative z-10">
-                      {step.number} · {step.label}
-                    </span>
+                    {scene.code} · {scene.label}
                   </button>
                 );
               })}
             </div>
-
-            <AnimatePresence mode="wait">
-              <m.div
-                key={activeStep.id}
-                drag={reduceMotion ? false : "x"}
-                dragConstraints={{ left: 0, right: 0 }}
-                dragElastic={0.18}
-                onDragEnd={(_e, info) => {
-                  if (info.offset.x < -55) cycleRitual(1);
-                  else if (info.offset.x > 55) cycleRitual(-1);
-                }}
-                initial={reduceMotion ? false : { opacity: 0.25, x: 16 }}
-                animate={{ opacity: 1, x: 0 }}
-                exit={reduceMotion ? undefined : { opacity: 0.25, x: -16 }}
-                transition={{ duration: 0.26, ease: EASE_NOIR }}
-                className="mt-3 overflow-hidden border border-ivory/16 bg-noir/55 touch-pan-y"
-              >
-                <div className="aspect-[16/10] w-full overflow-hidden">
-                  <img
-                    src={withBasePath(activeStep.imageMobile)}
-                    alt={activeStep.title}
-                    width={800}
-                    height={500}
-                    loading="lazy"
-                    decoding="async"
-                    className="h-full w-full object-cover"
-                  />
-                </div>
-                <div className="p-5">
-                  <div className="flex items-center justify-between gap-2">
-                    <p className="text-[10px] font-medium uppercase tracking-[0.22em] text-sand">
-                      {activeStep.meta}
-                    </p>
-                    <div className="flex gap-1.5">
-                      <button
-                        type="button"
-                        aria-label="Предыдущий ритуал"
-                        onClick={() => cycleRitual(-1)}
-                        className="h-7 w-7 border border-ivory/25 text-xs text-ivory/90"
-                      >
-                        ←
-                      </button>
-                      <button
-                        type="button"
-                        aria-label="Следующий ритуал"
-                        onClick={() => cycleRitual(1)}
-                        className="h-7 w-7 border border-ivory/25 text-xs text-ivory/90"
-                      >
-                        →
-                      </button>
-                    </div>
-                  </div>
-                  <h3 className="mt-1.5 font-serif text-[26px] font-normal leading-tight text-ivory">
-                    {activeStep.title}
-                  </h3>
-                  <p className="mt-2 text-[14px] leading-[1.6] text-ivory/82">
-                    {activeStep.description}
-                  </p>
-                </div>
-              </m.div>
-            </AnimatePresence>
           </div>
+        </div>
+
+        {/* Нижняя сноска Hero */}
+        <div className="mx-auto mt-6 flex w-full max-w-[1380px] flex-wrap items-center justify-between gap-3 border-t border-[#161210]/10 px-5 pt-4 font-sans text-[11px] uppercase tracking-[0.2em] text-[#7D7369] sm:px-8 lg:px-12">
+          <span>{liveContent.heroFootnoteLeft}</span>
+          <span className="flex items-center gap-2 text-[#5B4837]">
+            <span>{liveSettings.address}</span>
+            <span aria-hidden="true">·</span>
+            <span>{liveSettings.hours}</span>
+          </span>
         </div>
       </section>
 
-      {/* =====================================================================
-          АКТ IV: Интерактивная визитка атмосферы «Ритм дня в NOIR» (без меню)
-         ===================================================================== */}
+      {/* ===================================================================== */}
+      {/* АКТ II · РИТУАЛ ТИШИНЫ (широкое скролл-раскрытие БЕЗ sticky)        */}
+      {/* ===================================================================== */}
       <section
-        aria-label="Ритм дня и атмосфера кофейни NOIR"
-        className="border-t border-espresso/12 bg-ivory px-5 py-16 sm:px-8 md:px-12 lg:px-14 lg:py-24 xl:px-20"
+        id="act-ritual"
+        ref={act2Ref}
+        onPointerMove={handleAct2PointerMove}
+        className="relative py-8 sm:py-12"
       >
-        <div className="mx-auto max-w-[1440px]">
-          <div className="flex flex-col justify-between gap-6 lg:flex-row lg:items-end">
-            <div>
-              <p className="text-[10.5px] font-medium uppercase tracking-[0.26em] text-mocha-ink">
-                Атмосфера пространства
+        <m.div
+          style={reduceMotion ? undefined : { clipPath: act2ClipPath }}
+          className="relative flex min-h-[68vh] items-center overflow-hidden bg-[#161210] py-20 text-[#F6F1E9] lg:min-h-[78vh] lg:py-28 will-change-[clip-path]"
+        >
+          {/* Параллакс-фон */}
+          <m.div
+            aria-hidden="true"
+            style={reduceMotion ? undefined : { y: act2BgY }}
+            className="pointer-events-none absolute -inset-y-12 inset-x-0 will-change-transform"
+          >
+            <img
+              src={withBasePath(
+                liveContent.storyImageUrl ||
+                  "/images/editorial/extraction-desktop.webp",
+              )}
+              alt=""
+              loading="lazy"
+              decoding="async"
+              className="h-full w-full object-cover opacity-55"
+            />
+          </m.div>
+
+          {/* Контрастный градиент и интерактивное свечение */}
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 bg-gradient-to-b from-[#161210]/80 via-[#161210]/55 to-[#161210]/85"
+          />
+          {!reduceMotion && (
+            <m.div
+              aria-hidden="true"
+              style={{ background: glowBackground }}
+              className="pointer-events-none absolute inset-0"
+            />
+          )}
+
+          <div className="relative z-10 mx-auto w-full max-w-[1180px] px-5 text-center sm:px-8 lg:px-12">
+            <m.p
+              initial={reduceMotion ? false : { opacity: 0, y: 12 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true, amount: 0.35 }}
+              transition={{ duration: 0.55, ease: REVEAL_EASE }}
+              className="font-sans text-[11px] uppercase tracking-[0.28em] text-[#D7C3AE]"
+            >
+              {liveContent.storyEyebrow}
+            </m.p>
+
+            <h2 className="mt-5 font-serif text-[clamp(2.5rem,5.4vw,4.9rem)] font-light leading-[1.03] tracking-[-0.02em] text-[#F6F1E9]">
+              <m.span
+                style={reduceMotion ? undefined : { x: act2TitleLeftX }}
+                className="block will-change-transform"
+              >
+                {liveContent.storyTitleLine1}
+              </m.span>
+              <m.span
+                style={reduceMotion ? undefined : { x: act2TitleRightX }}
+                className="block italic text-[#E7D3BC] will-change-transform"
+              >
+                {liveContent.storyTitleLine2}
+              </m.span>
+            </h2>
+
+            <ArchitecturalRule
+              tone="light"
+              className="mx-auto my-8 max-w-xs"
+              delay={0.15}
+            />
+
+            <div className="mx-auto flex max-w-xl flex-wrap items-center justify-center gap-x-6 gap-y-2 font-sans text-[11px] uppercase tracking-[0.22em] text-[#E6DDD1]/92">
+              <span>{liveContent.storyCaptionLeft}</span>
+              <span aria-hidden="true" className="text-[#8C745D]">
+                ·
+              </span>
+              <span>{liveContent.storyCaptionRight}</span>
+            </div>
+          </div>
+        </m.div>
+      </section>
+
+      {/* ===================================================================== */}
+      {/* АКТ III · ТРИ ГРАНИ РЕМЕСЛА (АККОРДЕОН + СВАЙП)                      */}
+      {/* ===================================================================== */}
+      <section
+        id="act-craft"
+        className="mx-auto max-w-[1380px] px-5 py-16 sm:px-8 lg:px-12 lg:py-24"
+      >
+        <div className="mb-10 flex flex-col justify-between gap-6 lg:flex-row lg:items-end">
+          <div>
+            <p className="mb-3 font-sans text-[11px] uppercase tracking-[0.26em] text-[#7A624B]">
+              03 · Философия процесса
+            </p>
+            <RevealMaskTitle
+              text="Три грани ремесла"
+              className="font-serif text-[clamp(2.1rem,3.6vw,3.3rem)] font-light leading-[1.06] text-[#161210]"
+            />
+          </div>
+          <p className="max-w-md font-sans text-sm leading-relaxed text-[#5C534B]">
+            От выбора микролота и профиля обжарки до архитектуры пространства,
+            где вкус раскрывается без спешки.
+          </p>
+        </div>
+
+        <ArchitecturalRule className="mb-10" />
+
+        {/* Desktop интерактивный аккордеон */}
+        <div className="hidden lg:flex lg:h-[500px] lg:gap-4">
+          {RITUAL_STEPS.map((step, idx) => {
+            const active = idx === activeCraftIdx;
+            return (
+              <m.article
+                key={step.id}
+                onMouseEnter={() => setActiveCraftIdx(idx)}
+                onClick={() => setActiveCraftIdx(idx)}
+                animate={{ flex: active ? 2.4 : 1 }}
+                transition={{ duration: 0.62, ease: STUDIO_EASE }}
+                className="group relative cursor-pointer overflow-hidden rounded-[22px] border border-[#161210]/10 bg-[#161210] text-[#F6F1E9]"
+              >
+                <img
+                  src={withBasePath(step.desktopSrc)}
+                  alt={step.alt}
+                  loading="lazy"
+                  decoding="async"
+                  className={`h-full w-full object-cover transition-all duration-700 ${
+                    active
+                      ? "scale-100 grayscale-0 opacity-80"
+                      : "scale-105 grayscale-[40%] opacity-55 group-hover:opacity-70"
+                  }`}
+                />
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#161210]/90 via-[#161210]/30 to-[#161210]/35"
+                />
+
+                {/* Индикатор прогресса сверху активной панели */}
+                <m.div
+                  aria-hidden="true"
+                  initial={false}
+                  animate={{ scaleX: active ? 1 : 0 }}
+                  transition={{ duration: 0.55, ease: REVEAL_EASE }}
+                  className="absolute inset-x-0 top-0 h-[2px] origin-left bg-[#D7C3AE]"
+                />
+
+                <div className="absolute inset-x-0 top-0 flex items-center justify-between p-6">
+                  <span className="font-sans text-[11px] uppercase tracking-[0.24em] text-[#D7C3AE]">
+                    {step.num}
+                  </span>
+                  <span className="rounded-full border border-[#F6F1E9]/25 bg-[#161210]/45 px-3 py-1 font-sans text-[10px] uppercase tracking-[0.18em] text-[#F6F1E9]/90 backdrop-blur-sm">
+                    {step.metricValue}
+                  </span>
+                </div>
+
+                <div className="absolute inset-x-0 bottom-0 p-7">
+                  <h3 className="font-serif text-3xl font-light text-[#F6F1E9]">
+                    {step.title}
+                  </h3>
+                  <p className="mt-1 font-sans text-xs uppercase tracking-[0.18em] text-[#D7C3AE]">
+                    {step.subtitle}
+                  </p>
+                  <AnimatePresence initial={false}>
+                    {active && (
+                      <m.p
+                        initial={reduceMotion ? false : { opacity: 0, y: 10 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        exit={reduceMotion ? undefined : { opacity: 0, y: 6 }}
+                        transition={{ duration: 0.35, ease: REVEAL_EASE }}
+                        className="mt-3 max-w-md font-sans text-sm leading-relaxed text-[#E9DFD3]"
+                      >
+                        {step.description}
+                      </m.p>
+                    )}
+                  </AnimatePresence>
+                </div>
+              </m.article>
+            );
+          })}
+        </div>
+
+        {/* Mobile переключатель + свайп-карточка */}
+        <div className="lg:hidden">
+          <div className="mb-4 flex gap-2 overflow-x-auto pb-1 no-scrollbar">
+            {RITUAL_STEPS.map((step, idx) => {
+              const active = idx === activeCraftIdx;
+              return (
+                <button
+                  key={step.id}
+                  type="button"
+                  onClick={() => setActiveCraftIdx(idx)}
+                  aria-pressed={active}
+                  className={`shrink-0 rounded-full border px-4 py-1.5 font-sans text-[11px] uppercase tracking-[0.16em] transition-colors ${
+                    active
+                      ? "border-[#161210] bg-[#161210] text-[#F6F1E9]"
+                      : "border-[#161210]/15 bg-[#EFE8DC] text-[#5C534B]"
+                  }`}
+                >
+                  {step.num} · {step.title}
+                </button>
+              );
+            })}
+          </div>
+
+          <m.div
+            drag={reduceMotion ? false : "x"}
+            dragConstraints={{ left: 0, right: 0 }}
+            dragElastic={0.18}
+            onDragEnd={(_, info) => {
+              if (info.offset.x < -45) {
+                setActiveCraftIdx((prev) => (prev + 1) % RITUAL_STEPS.length);
+              } else if (info.offset.x > 45) {
+                setActiveCraftIdx(
+                  (prev) =>
+                    (prev - 1 + RITUAL_STEPS.length) % RITUAL_STEPS.length,
+                );
+              }
+            }}
+            className="overflow-hidden rounded-2xl border border-[#161210]/10 bg-[#161210] text-[#F6F1E9]"
+          >
+            <div className="aspect-[4/3] w-full overflow-hidden">
+              <WipeImageStage
+                image={craftMobileImage}
+                direction="horizontal"
+                className="h-full w-full"
+              />
+            </div>
+            <div className="p-5">
+              <div className="flex items-center justify-between font-sans text-[10px] uppercase tracking-[0.2em] text-[#D7C3AE]">
+                <span>
+                  {activeCraftStep.num} · {activeCraftStep.metricLabel}
+                </span>
+                <span>{activeCraftStep.metricValue}</span>
+              </div>
+              <h3 className="mt-2 font-serif text-2xl font-light">
+                {activeCraftStep.title}
+              </h3>
+              <p className="mt-2 font-sans text-sm leading-relaxed text-[#E6DDD1]">
+                {activeCraftStep.description}
               </p>
-              <h2 className="mt-2 font-serif text-[clamp(2rem,4.5vw,3.5rem)] font-normal leading-[1.04] tracking-[-0.02em] text-noir">
-                Ритм дня <span className="italic text-espresso">в NOIR.</span>
-              </h2>
+            </div>
+          </m.div>
+        </div>
+      </section>
+
+      {/* ===================================================================== */}
+      {/* АКТ IV · РИТМ ДНЯ В NOIR (ВЕРТИКАЛЬНОЕ ШТОРНОЕ РАСКРЫТИЕ КАДРА)      */}
+      {/* ===================================================================== */}
+      <section
+        id="act-rhythm"
+        className="border-y border-[#161210]/10 bg-[#EFE8DC]/60 py-16 lg:py-24"
+      >
+        <div className="mx-auto max-w-[1380px] px-5 sm:px-8 lg:px-12">
+          <div className="mb-10 flex flex-col justify-between gap-6 lg:flex-row lg:items-end">
+            <div>
+              <p className="mb-3 font-sans text-[11px] uppercase tracking-[0.26em] text-[#7A624B]">
+                04 · Живое пространство
+              </p>
+              <RevealMaskTitle
+                text="Ритм дня в NOIR"
+                className="font-serif text-[clamp(2.1rem,3.6vw,3.3rem)] font-light leading-[1.06] text-[#161210]"
+              />
             </div>
 
-            <div
-              role="tablist"
-              aria-label="Время суток в кофейне"
-              className="flex flex-wrap gap-2"
-            >
+            {/* Табы Утро / День / Вечер */}
+            <div className="flex flex-wrap gap-2">
               {DAY_RHYTHMS.map((rhythm, idx) => {
-                const active = activeRhythm === idx;
+                const active = idx === activeRhythmIdx;
                 return (
                   <button
                     key={rhythm.id}
                     type="button"
-                    role="tab"
-                    aria-selected={active}
-                    onClick={() => setActiveRhythm(idx)}
-                    className={`relative cursor-pointer border px-4 py-2.5 text-[11px] font-medium uppercase tracking-[0.16em] transition-colors ${
+                    onClick={() => setActiveRhythmIdx(idx)}
+                    aria-pressed={active}
+                    className={`relative rounded-full border px-4 py-2 font-sans text-[11px] uppercase tracking-[0.18em] transition-colors ${
                       active
-                        ? "border-noir text-ivory"
-                        : "border-espresso/18 bg-sand/25 text-espresso hover:border-espresso/45"
+                        ? "border-[#161210] text-[#F6F1E9]"
+                        : "border-[#161210]/15 bg-[#F6F1E9] text-[#5C534B] hover:border-[#8C745D]"
                     }`}
                   >
                     {active && (
                       <m.span
-                        layoutId={reduceMotion ? undefined : "dayRhythmPill"}
-                        transition={{ duration: 0.28, ease: EASE_NOIR }}
-                        className="absolute inset-0 bg-noir"
+                        layoutId="rhythmTabPill"
+                        transition={{
+                          type: "spring",
+                          stiffness: 320,
+                          damping: 30,
+                        }}
+                        className="absolute inset-0 -z-10 rounded-full bg-[#161210]"
                       />
                     )}
-                    <span className="relative z-10">{rhythm.time}</span>
+                    <span>{rhythm.tabLabel}</span>
                   </button>
                 );
               })}
             </div>
           </div>
 
-          <AnimatePresence mode="wait">
-            <m.div
-              key={currentRhythm.id}
-              initial={reduceMotion ? false : { opacity: 0.2, y: 12 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={reduceMotion ? undefined : { opacity: 0.2, y: -8 }}
-              transition={{ duration: 0.34, ease: EASE_NOIR }}
-              className="mt-8 grid grid-cols-1 overflow-hidden border border-espresso/14 bg-white/60 lg:grid-cols-[1.15fr_0.85fr]"
-            >
-              <div className="relative aspect-[16/10] w-full overflow-hidden bg-sand/40 lg:aspect-auto lg:min-h-[420px]">
-                <m.img
-                  key={currentRhythm.image}
-                  initial={reduceMotion ? false : { scale: 1.06 }}
-                  animate={{ scale: 1 }}
-                  transition={{ duration: 0.75, ease: EASE_NOIR }}
-                  src={withBasePath(currentRhythm.image)}
-                  alt={currentRhythm.title}
-                  width={1200}
-                  height={800}
-                  loading="lazy"
-                  decoding="async"
-                  className="h-full w-full object-cover"
+          {/* Шкала времени 08:00 — 13:00 — 18:00 */}
+          <div className="mb-10">
+            <div className="mb-2 flex justify-between font-sans text-[10px] uppercase tracking-[0.2em] text-[#7D7369]">
+              <span>08:00 · Утро</span>
+              <span>13:00 · День</span>
+              <span>18:00 · Вечер</span>
+            </div>
+            <div className="relative h-[2px] w-full overflow-hidden rounded-full bg-[#161210]/12">
+              <m.div
+                initial={false}
+                animate={{ scaleX: activeRhythm.progress }}
+                transition={{ duration: 0.55, ease: STUDIO_EASE }}
+                className="h-full w-full origin-left bg-[#8C745D]"
+              />
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 items-center gap-10 lg:grid-cols-12">
+            {/* Вертикальная шторная сцена */}
+            <div className="lg:col-span-7">
+              <div className="relative aspect-[16/10.5] w-full overflow-hidden rounded-[22px] border border-[#161210]/10 bg-[#D8CFC2]">
+                <WipeImageStage
+                  image={rhythmImageData}
+                  direction="vertical"
+                  className="h-full w-full"
                 />
-              </div>
-
-              <div className="flex flex-col justify-between p-6 sm:p-10 lg:p-12">
-                <div>
-                  <span className="text-[10.5px] font-medium uppercase tracking-[0.24em] text-mocha-ink">
-                    {currentRhythm.time}
-                  </span>
-                  <h3 className="mt-3 font-serif text-[clamp(1.8rem,3.4vw,2.7rem)] font-normal leading-[1.08] text-noir">
-                    {currentRhythm.title}
-                  </h3>
-                  <p className="mt-4 text-[15px] leading-[1.68] text-espresso/85">
-                    {currentRhythm.description}
-                  </p>
+                <div className="absolute bottom-4 left-4 z-30 rounded-full border border-[#F6F1E9]/25 bg-[#161210]/70 px-4 py-1.5 font-sans text-[10px] uppercase tracking-[0.2em] text-[#F6F1E9] backdrop-blur-md">
+                  {activeRhythm.time}
                 </div>
-
-                <dl className="mt-8 grid grid-cols-1 gap-4 border-t border-espresso/12 pt-6 sm:grid-cols-3">
-                  <div>
-                    <dt className="text-[10px] uppercase tracking-[0.18em] text-mocha-ink">
-                      Свет и ритм
-                    </dt>
-                    <dd className="mt-1 text-[13px] font-medium text-noir">
-                      {currentRhythm.atmosphere}
-                    </dd>
-                  </div>
-                  <div>
-                    <dt className="text-[10px] uppercase tracking-[0.18em] text-mocha-ink">
-                      Звук
-                    </dt>
-                    <dd className="mt-1 text-[13px] font-medium text-noir">
-                      {currentRhythm.sound}
-                    </dd>
-                  </div>
-                  <div>
-                    <dt className="text-[10px] uppercase tracking-[0.18em] text-mocha-ink">
-                      Посадка
-                    </dt>
-                    <dd className="mt-1 text-[13px] font-medium text-noir">
-                      {currentRhythm.seating}
-                    </dd>
-                  </div>
-                </dl>
-              </div>
-            </m.div>
-          </AnimatePresence>
-        </div>
-      </section>
-
-      {/* =====================================================================
-          АКТ V: Безостановочная бегущая editorial-лента NOIR
-         ===================================================================== */}
-      <div
-        aria-hidden="true"
-        className="noir-marquee-wrap overflow-hidden border-y border-espresso/12 bg-sand/35 py-3.5"
-      >
-        <div className="noir-marquee-track flex items-center gap-10 text-[11px] font-medium uppercase tracking-[0.26em] text-espresso/78">
-          {[...MARQUEE_ITEMS, ...MARQUEE_ITEMS].map((item, idx) => (
-            <span key={idx} className="inline-flex shrink-0 items-center gap-10">
-              <span>{item}</span>
-              <span className="h-1.5 w-1.5 rounded-full bg-mocha" />
-            </span>
-          ))}
-        </div>
-      </div>
-
-      {/* =====================================================================
-          БЛОК АКЦИИ (показывается только при наличии активной акции)
-         ===================================================================== */}
-      {homePromotion && (
-        <section
-          aria-label="Актуальное предложение сезона"
-          className="bg-ivory px-5 pt-16 sm:px-8 md:px-12 lg:px-14 lg:pt-24 xl:px-20"
-        >
-          <m.div
-            initial={reduceMotion ? false : { opacity: 0.94, y: 16 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true, amount: 0.25 }}
-            transition={{ duration: 0.45, ease: EASE_NOIR }}
-            className={`group mx-auto grid max-w-[1440px] grid-cols-1 overflow-hidden border lg:grid-cols-[1.15fr_0.85fr] ${activeAccentClass}`}
-          >
-            <div className="flex flex-col justify-between p-7 sm:p-10 lg:p-14">
-              <div>
-                <div className="flex items-center gap-2.5 text-[10.5px] font-medium uppercase tracking-[0.26em] opacity-80">
-                  <span className="h-1.5 w-1.5 rounded-full bg-mocha" aria-hidden="true" />
-                  <span>Актуальное предложение</span>
-                </div>
-                <h2 className="mt-4 font-serif text-[clamp(2rem,4.5vw,3.4rem)] font-normal leading-[1.03] tracking-[-0.02em]">
-                  {homePromotion.title}
-                </h2>
-                {homePromotion.subtitle && (
-                  <p className="mt-3 max-w-[44ch] text-[15px] leading-[1.6] opacity-88">
-                    {homePromotion.subtitle}
-                  </p>
-                )}
-              </div>
-
-              <div className="mt-8">
-                <Link
-                  href="/menu?category=seasonal"
-                  className="inline-flex min-h-[44px] items-center gap-3 border-b border-current/45 pb-1 text-[11px] font-medium uppercase tracking-[0.22em] transition-opacity hover:opacity-75"
-                >
-                  <span>Смотреть сезонную карту</span>
-                  <span aria-hidden="true">→</span>
-                </Link>
               </div>
             </div>
 
-            {homePromotion.coverImageUrl && (
-              <div className="relative aspect-[16/10] w-full overflow-hidden lg:aspect-auto lg:min-h-[300px]">
-                <img
-                  src={withBasePath(homePromotion.coverImageUrl)}
-                  alt={homePromotion.title}
-                  width={720}
-                  height={540}
-                  loading="lazy"
-                  decoding="async"
-                  className="h-full w-full object-cover object-center transition-transform duration-700 [transition-timing-function:var(--ease-noir)] group-hover:scale-[1.04]"
-                />
-              </div>
-            )}
-          </m.div>
-        </section>
-      )}
+            {/* Описание состояния зала */}
+            <div className="lg:col-span-5">
+              <AnimatePresence mode="wait">
+                <m.div
+                  key={activeRhythm.id}
+                  initial={reduceMotion ? false : { opacity: 0, y: 14 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={reduceMotion ? undefined : { opacity: 0, y: -10 }}
+                  transition={{ duration: 0.38, ease: REVEAL_EASE }}
+                >
+                  <p className="font-sans text-[11px] uppercase tracking-[0.24em] text-[#7A624B]">
+                    {activeRhythm.atmosphereNote}
+                  </p>
+                  <h3 className="mt-3 font-serif text-[clamp(1.8rem,2.6vw,2.45rem)] font-light leading-[1.12] text-[#161210]">
+                    {activeRhythm.headline}
+                  </h3>
+                  <p className="mt-4 font-sans text-sm leading-relaxed text-[#4F4740]">
+                    {activeRhythm.description}
+                  </p>
 
-      {/* =====================================================================
-          ЛАКОНИЧНОЕ ПРИГЛАШЕНИЕ В РАЗДЕЛЫ с магнитной кнопкой
-         ===================================================================== */}
-      <section
-        aria-label="Переход к карте напитков и пространству"
-        className="bg-ivory px-5 py-20 sm:px-8 md:px-12 lg:px-14 lg:py-28 xl:px-20"
-      >
-        <div className="mx-auto grid max-w-[1440px] grid-cols-1 gap-10 border-t border-espresso/12 pt-12 lg:grid-cols-[1.1fr_0.9fr] lg:items-end">
-          <div>
-            <p className="text-[10.5px] font-medium uppercase tracking-[0.26em] text-mocha-ink">
-              {content.invitationEyebrow}
-            </p>
-            <h2 className="mt-3 max-w-[18ch] font-serif text-[clamp(2.2rem,4.8vw,3.9rem)] font-normal leading-[1.03] tracking-[-0.022em] text-noir">
-              {content.invitationTitle}
-            </h2>
-            <p className="mt-4 max-w-[46ch] text-[15px] leading-[1.66] text-espresso/82">
-              {content.invitationDescription}
-            </p>
+                  <ArchitecturalRule className="my-6" />
+
+                  <ul className="space-y-3">
+                    {activeRhythm.specs.map((spec, idx) => (
+                      <m.li
+                        key={spec}
+                        initial={reduceMotion ? false : { opacity: 0, x: -10 }}
+                        animate={{ opacity: 1, x: 0 }}
+                        transition={{
+                          duration: 0.32,
+                          delay: 0.08 + idx * 0.06,
+                          ease: REVEAL_EASE,
+                        }}
+                        className="flex items-start gap-3 font-sans text-sm text-[#2C2520]"
+                      >
+                        <span
+                          aria-hidden="true"
+                          className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-[#8C745D]"
+                        />
+                        <span>{spec}</span>
+                      </m.li>
+                    ))}
+                  </ul>
+                </m.div>
+              </AnimatePresence>
+            </div>
           </div>
+        </div>
+      </section>
 
-          <div className="flex flex-col gap-3 sm:flex-row lg:justify-end">
-            <MagneticButton>
-              <Link
-                href="/menu"
-                className="noir-cta inline-flex min-h-[52px] w-full items-center justify-center gap-4 bg-noir px-8 text-[11px] font-medium uppercase tracking-[0.2em] text-ivory sm:w-auto"
+      {/* ===================================================================== */}
+      {/* АКТ V · БЕГУЩАЯ СТРОКА + СЕЗОННЫЙ АКЦЕНТ + ПРИГЛАШЕНИЕ В КОФЕЙНЮ     */}
+      {/* ===================================================================== */}
+      <section id="act-visit" className="pb-20 pt-0 lg:pb-28">
+        {/* Непрерывная бегущая строка (не останавливается при наведении) */}
+        <div className="overflow-hidden border-b border-[#161210]/12 bg-[#EFE8DC]/45 py-4">
+          <div className="noir-marquee-track flex w-max items-center">
+            {[0, 1].map((dup) => (
+              <div
+                key={dup}
+                aria-hidden={dup === 1 ? "true" : undefined}
+                className="flex shrink-0 items-center"
               >
-                <span>Открыть меню</span>
-                <span aria-hidden="true">→</span>
-              </Link>
-            </MagneticButton>
-            <Link
-              href="/about"
-              className="inline-flex min-h-[52px] items-center justify-center border border-espresso/22 px-7 text-[11px] font-medium uppercase tracking-[0.2em] text-noir transition-colors hover:border-noir hover:bg-sand/30"
-            >
-              О нас и зале
-            </Link>
-            <Link
-              href="/contacts"
-              className="inline-flex min-h-[52px] items-center justify-center border border-espresso/22 px-7 text-[11px] font-medium uppercase tracking-[0.2em] text-noir transition-colors hover:border-noir hover:bg-sand/30"
-            >
-              Как найти
-            </Link>
+                {MARQUEE_ITEMS.map((item) => (
+                  <span
+                    key={`${dup}-${item}`}
+                    className="flex items-center gap-6 px-6 font-sans text-[11px] uppercase tracking-[0.26em] text-[#5C534B]"
+                  >
+                    <span>{item}</span>
+                    <span
+                      aria-hidden="true"
+                      className="h-1.5 w-1.5 rounded-full bg-[#8C745D]"
+                    />
+                  </span>
+                ))}
+              </div>
+            ))}
+          </div>
+        </div>
+
+        <div className="mx-auto max-w-[1380px] px-5 pt-16 sm:px-8 lg:px-12 lg:pt-24">
+          {/* Редакционный блок сезонного события, если активно в CMS (без карточек меню и цен) */}
+          {livePromo && (
+            <div className="mb-16 grid grid-cols-1 items-center gap-8 overflow-hidden rounded-[26px] border border-[#161210]/10 bg-[#161210] p-6 text-[#F6F1E9] sm:p-10 lg:mb-24 lg:grid-cols-12">
+              <div className="lg:col-span-5">
+                <m.div
+                  initial={
+                    reduceMotion
+                      ? false
+                      : { clipPath: "inset(0% 100% 0% 0%)", scale: 1.06 }
+                  }
+                  whileInView={{ clipPath: "inset(0% 0% 0% 0%)", scale: 1 }}
+                  viewport={{ once: true, amount: 0.35 }}
+                  transition={{ duration: 0.72, ease: STUDIO_EASE }}
+                  className="aspect-[4/3] overflow-hidden rounded-2xl will-change-[clip-path,transform]"
+                >
+                  <img
+                    src={withBasePath(livePromo.coverImageUrl)}
+                    alt={livePromo.title}
+                    loading="lazy"
+                    decoding="async"
+                    className="h-full w-full object-cover"
+                  />
+                </m.div>
+              </div>
+              <div className="lg:col-span-7 lg:pl-6">
+                <p className="font-sans text-[11px] uppercase tracking-[0.26em] text-[#D7C3AE]">
+                  Сезонное издание · {livePromo.subtitle}
+                </p>
+                <RevealMaskTitle
+                  text={livePromo.title}
+                  className="mt-3 font-serif text-[clamp(2rem,3.4vw,3.1rem)] font-light leading-[1.08] text-[#F6F1E9]"
+                />
+                <p className="mt-4 max-w-xl font-sans text-sm leading-relaxed text-[#E6DDD1]/90">
+                  {livePromo.description}
+                </p>
+                <div className="mt-7">
+                  <MagneticButton strength={0.22}>
+                    <Link
+                      href="/menu"
+                      className="inline-flex items-center gap-3 rounded-full border border-[#F6F1E9]/30 bg-[#F6F1E9] px-6 py-3 font-sans text-[11px] font-medium uppercase tracking-[0.2em] text-[#161210] transition-colors hover:bg-[#D7C3AE]"
+                    >
+                      <span>Открыть карту напитков</span>
+                      <span aria-hidden="true">→</span>
+                    </Link>
+                  </MagneticButton>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* Финальное приглашение-визитка */}
+          <div className="grid grid-cols-1 items-end gap-10 lg:grid-cols-12">
+            <div className="lg:col-span-7">
+              <p className="mb-3 font-sans text-[11px] uppercase tracking-[0.26em] text-[#7A624B]">
+                {liveContent.invitationEyebrow}
+              </p>
+              <RevealMaskTitle
+                text={liveContent.invitationTitle}
+                className="font-serif text-[clamp(2.2rem,4.2vw,4rem)] font-light leading-[1.05] text-[#161210]"
+              />
+              <ArchitecturalRule className="my-7 max-w-md" delay={0.15} />
+              <p className="max-w-xl font-sans text-base leading-relaxed text-[#4F4740]">
+                {liveContent.invitationDescription}
+              </p>
+            </div>
+
+            <div className="flex flex-col items-start gap-6 lg:col-span-5 lg:items-end lg:text-right">
+              <div className="rounded-2xl border border-[#161210]/10 bg-[#EFE8DC]/80 px-6 py-5 font-sans text-xs leading-relaxed text-[#4F4740]">
+                <p className="uppercase tracking-[0.22em] text-[#7A624B]">
+                  {liveSettings.brandName} · Ателье
+                </p>
+                <p className="mt-2 font-medium text-[#161210]">
+                  {liveSettings.address}
+                </p>
+                <p className="mt-1">Ежедневно · {liveSettings.hours}</p>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-4">
+                <MagneticButton strength={0.28}>
+                  <Link
+                    href="/contacts"
+                    className="noir-cta inline-flex items-center gap-3 rounded-full px-7 py-3.5 font-sans text-xs font-medium uppercase tracking-[0.2em]"
+                  >
+                    <span>Спланировать визит</span>
+                    <span aria-hidden="true">→</span>
+                  </Link>
+                </MagneticButton>
+
+                <Link
+                  href="/about"
+                  className="inline-flex items-center gap-2 rounded-full border border-[#161210]/20 px-6 py-3.5 font-sans text-xs uppercase tracking-[0.18em] text-[#161210] transition-colors hover:border-[#8C745D] hover:bg-[#EFE8DC]"
+                >
+                  <span>О бренде</span>
+                </Link>
+              </div>
+            </div>
           </div>
         </div>
       </section>
