@@ -10,7 +10,7 @@ import {
   useSpring,
   useTransform,
 } from "motion/react";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { withBasePath, withBasePathSrcSet } from "@/lib/assets";
 import type {
   HomePageContent,
@@ -27,7 +27,13 @@ import { MagneticButton } from "./MagneticButton";
 import {
   ArchitecturalRule,
   ChapterRail,
+  HOME_CHAPTERS,
+  type HomeChapterItem,
   RevealMaskTitle,
+  SectionDepthExit,
+  SectionJumpCurtain,
+  SectionSheetReveal,
+  SectionTransitionSeam,
   StudioCurtainIntro,
   WipeImageStage,
   type WipeImageData,
@@ -213,6 +219,52 @@ export function HomeExperience({
   const [activeHeroIdx, setActiveHeroIdx] = useState(0);
   const [activeCraftIdx, setActiveCraftIdx] = useState(0);
   const [activeRhythmIdx, setActiveRhythmIdx] = useState(0);
+  const [jumpState, setJumpState] = useState<{
+    target: HomeChapterItem | null;
+    phase: "idle" | "in" | "out";
+  }>({ target: null, phase: "idle" });
+  const jumpTimersRef = useRef<number[]>([]);
+
+  useEffect(() => {
+    return () => {
+      jumpTimersRef.current.forEach((timerId) => window.clearTimeout(timerId));
+      jumpTimersRef.current = [];
+    };
+  }, []);
+
+  const handleChapterJump = useCallback(
+    (id: string) => {
+      const target = HOME_CHAPTERS.find((c) => c.id === id) ?? null;
+      const el = document.getElementById(id);
+      if (!el || !target) return;
+
+      if (reduceMotion) {
+        el.scrollIntoView({ behavior: "auto", block: "start" });
+        return;
+      }
+
+      jumpTimersRef.current.forEach((timerId) => window.clearTimeout(timerId));
+      jumpTimersRef.current = [];
+      setJumpState({ target, phase: "in" });
+
+      const t1 = window.setTimeout(() => {
+        const headerOffset = window.innerWidth >= 1024 ? 76 : 56;
+        const targetTop = Math.max(
+          0,
+          el.getBoundingClientRect().top + window.scrollY - headerOffset + 2,
+        );
+        window.scrollTo({ top: targetTop, behavior: "auto" });
+        setJumpState({ target, phase: "out" });
+      }, 270);
+
+      const t2 = window.setTimeout(() => {
+        setJumpState({ target: null, phase: "idle" });
+      }, 660);
+
+      jumpTimersRef.current.push(t1, t2);
+    },
+    [reduceMotion],
+  );
 
   // Синхронизация со Static CMS (без перезагрузки при правках в админке)
   useEffect(() => {
@@ -377,23 +429,41 @@ export function HomeExperience({
 
   // Акт II: Скролл-прогресс для широкого шторного раскрытия + параллакс без sticky
   const act2Ref = useRef<HTMLElement | null>(null);
-  const { scrollYProgress: act2Entrance } = useScroll({
+  const { scrollYProgress: act2EntranceRaw } = useScroll({
     target: act2Ref,
     offset: ["start end", "start 22%"],
   });
-  const { scrollYProgress: act2Parallax } = useScroll({
+  const { scrollYProgress: act2ParallaxRaw } = useScroll({
     target: act2Ref,
     offset: ["start end", "end start"],
+  });
+  const act2Entrance = useSpring(act2EntranceRaw, {
+    stiffness: 120,
+    damping: 26,
+    mass: 0.45,
+  });
+  const act2Parallax = useSpring(act2ParallaxRaw, {
+    stiffness: 120,
+    damping: 26,
+    mass: 0.45,
   });
 
   const act2ClipPath = useTransform(
     act2Entrance,
     [0, 1],
-    ["inset(6% 4% 0% 4% round 24px)", "inset(0% 0% 0% 0% round 0px)"],
+    ["inset(7% 4.5% 0% 4.5% round 30px)", "inset(0% 0% 0% 0% round 0px)"],
   );
   const act2BgY = useTransform(act2Parallax, [0, 1], ["-6%", "6%"]);
   const act2TitleLeftX = useTransform(act2Entrance, [0, 1], [-28, 0]);
   const act2TitleRightX = useTransform(act2Entrance, [0, 1], [28, 0]);
+
+  // Акт IV -> V: сдвиг тёмного моста бегущей строки по скроллу
+  const marqueeBridgeRef = useRef<HTMLDivElement | null>(null);
+  const { scrollYProgress: marqueeBridgeScroll } = useScroll({
+    target: marqueeBridgeRef,
+    offset: ["start end", "end start"],
+  });
+  const marqueeBridgeX = useTransform(marqueeBridgeScroll, [0, 1], [42, -42]);
 
   // Тёплое световое пятно на Акте II при движении курсора
   const glowX = useSpring(useMotionValue(50), { stiffness: 140, damping: 28 });
@@ -443,7 +513,8 @@ export function HomeExperience({
   return (
     <main className="relative overflow-x-clip bg-[#F6F1E9] text-[#161210]">
       <StudioCurtainIntro />
-      <ChapterRail />
+      <SectionJumpCurtain target={jumpState.target} phase={jumpState.phase} />
+      <ChapterRail onNavigate={handleChapterJump} />
 
       {/* ===================================================================== */}
       {/* АКТ I · HERO ВИТРИНЫ                                                 */}
@@ -452,6 +523,7 @@ export function HomeExperience({
         id="hero"
         className="relative flex min-h-[100svh] flex-col justify-between pb-8 pt-[78px] lg:pb-10 lg:pt-[108px]"
       >
+        <SectionDepthExit>
         <div className="mx-auto w-full max-w-[1380px] px-5 sm:px-8 lg:px-12">
           {/* Desktop композиция Hero */}
           <div className="hidden lg:grid lg:grid-cols-12 lg:items-center lg:gap-10">
@@ -757,7 +829,17 @@ export function HomeExperience({
             <span>{liveSettings.hours}</span>
           </span>
         </div>
+        </SectionDepthExit>
       </section>
+
+      <SectionTransitionSeam
+        fromNum="01"
+        fromLabel="Ателье"
+        toNum="02"
+        toLabel="Ритуал"
+        targetId="act-ritual"
+        onJump={handleChapterJump}
+      />
 
       {/* ===================================================================== */}
       {/* АКТ II · РИТУАЛ ТИШИНЫ (широкое скролл-раскрытие БЕЗ sticky)        */}
@@ -766,7 +848,7 @@ export function HomeExperience({
         id="act-ritual"
         ref={act2Ref}
         onPointerMove={handleAct2PointerMove}
-        className="relative py-8 sm:py-12"
+        className="relative scroll-mt-20 pt-6 pb-14 sm:pt-8 sm:pb-16"
       >
         <m.div
           style={reduceMotion ? undefined : { clipPath: act2ClipPath }}
@@ -849,10 +931,22 @@ export function HomeExperience({
       {/* ===================================================================== */}
       {/* АКТ III · ТРИ ГРАНИ РЕМЕСЛА (АККОРДЕОН + СВАЙП)                      */}
       {/* ===================================================================== */}
-      <section
-        id="act-craft"
-        className="mx-auto max-w-[1380px] px-5 py-16 sm:px-8 lg:px-12 lg:py-24"
-      >
+      <SectionSheetReveal variant="sheet" overlapDark>
+        <section
+          id="act-craft"
+          className="scroll-mt-20 pt-2 pb-16 lg:pb-24"
+        >
+          <SectionTransitionSeam
+            fromNum="02"
+            fromLabel="Ритуал"
+            toNum="03"
+            toLabel="Ремесло"
+            targetId="act-craft"
+            onJump={handleChapterJump}
+            className="border-t-0"
+          />
+          <SectionDepthExit>
+            <div className="mx-auto max-w-[1380px] px-5 pt-12 sm:px-8 lg:px-12 lg:pt-16">
         <div className="mb-10 flex flex-col justify-between gap-6 lg:flex-row lg:items-end">
           <div>
             <p className="mb-3 font-sans text-[11px] uppercase tracking-[0.26em] text-[#7A624B]">
@@ -1006,15 +1100,29 @@ export function HomeExperience({
             </div>
           </m.div>
         </div>
-      </section>
+            </div>
+          </SectionDepthExit>
+        </section>
+      </SectionSheetReveal>
+
+      <SectionTransitionSeam
+        fromNum="03"
+        fromLabel="Ремесло"
+        toNum="04"
+        toLabel="Ритм дня"
+        targetId="act-rhythm"
+        onJump={handleChapterJump}
+        tone="sand"
+      />
 
       {/* ===================================================================== */}
       {/* АКТ IV · РИТМ ДНЯ В NOIR (ВЕРТИКАЛЬНОЕ ШТОРНОЕ РАСКРЫТИЕ КАДРА)      */}
       {/* ===================================================================== */}
-      <section
-        id="act-rhythm"
-        className="border-y border-[#161210]/10 bg-[#EFE8DC]/60 py-16 lg:py-24"
-      >
+      <SectionSheetReveal variant="curtain">
+        <section
+          id="act-rhythm"
+          className="scroll-mt-20 border-y border-[#161210]/10 bg-[#EFE8DC]/60 py-16 lg:py-24"
+        >
         <div className="mx-auto max-w-[1380px] px-5 sm:px-8 lg:px-12">
           <div className="mb-10 flex flex-col justify-between gap-6 lg:flex-row lg:items-end">
             <div>
@@ -1141,39 +1249,58 @@ export function HomeExperience({
             </div>
           </div>
         </div>
-      </section>
+        </section>
+      </SectionSheetReveal>
 
       {/* ===================================================================== */}
       {/* АКТ V · БЕГУЩАЯ СТРОКА + СЕЗОННЫЙ АКЦЕНТ + ПРИГЛАШЕНИЕ В КОФЕЙНЮ     */}
       {/* ===================================================================== */}
-      <section id="act-visit" className="pb-20 pt-0 lg:pb-28">
-        {/* Непрерывная бегущая строка (не останавливается при наведении) */}
-        <div className="overflow-hidden border-b border-[#161210]/12 bg-[#EFE8DC]/45 py-4">
-          <div className="noir-marquee-track flex w-max items-center">
-            {[0, 1].map((dup) => (
-              <div
-                key={dup}
-                aria-hidden={dup === 1 ? "true" : undefined}
-                className="flex shrink-0 items-center"
-              >
-                {MARQUEE_ITEMS.map((item) => (
-                  <span
-                    key={`${dup}-${item}`}
-                    className="flex items-center gap-6 px-6 font-sans text-[11px] uppercase tracking-[0.26em] text-[#5C534B]"
-                  >
-                    <span>{item}</span>
+      <section id="act-visit" className="scroll-mt-20 pb-20 pt-0 lg:pb-28">
+        {/* Тёмная эспрессо-лента-мост с непрерывной бегущей строкой (не останавливается при наведении) */}
+        <div
+          ref={marqueeBridgeRef}
+          className="overflow-hidden border-y border-[#F6F1E9]/10 bg-[#161210] py-4 text-[#F6F1E9]"
+        >
+          <m.div
+            style={reduceMotion ? undefined : { x: marqueeBridgeX }}
+            className="will-change-transform"
+          >
+            <div className="noir-marquee-track flex w-max items-center">
+              {[0, 1].map((dup) => (
+                <div
+                  key={dup}
+                  aria-hidden={dup === 1 ? "true" : undefined}
+                  className="flex shrink-0 items-center"
+                >
+                  {MARQUEE_ITEMS.map((item) => (
                     <span
-                      aria-hidden="true"
-                      className="h-1.5 w-1.5 rounded-full bg-[#8C745D]"
-                    />
-                  </span>
-                ))}
-              </div>
-            ))}
-          </div>
+                      key={`${dup}-${item}`}
+                      className="flex items-center gap-6 px-6 font-sans text-[11px] uppercase tracking-[0.26em] text-[#E9DFD3]"
+                    >
+                      <span>{item}</span>
+                      <span
+                        aria-hidden="true"
+                        className="h-1.5 w-1.5 rounded-full bg-[#D7C3AE]"
+                      />
+                    </span>
+                  ))}
+                </div>
+              ))}
+            </div>
+          </m.div>
         </div>
 
-        <div className="mx-auto max-w-[1380px] px-5 pt-16 sm:px-8 lg:px-12 lg:pt-24">
+        <SectionTransitionSeam
+          fromNum="04"
+          fromLabel="Ритм дня"
+          toNum="05"
+          toLabel="Пространство"
+          targetId="act-visit"
+          onJump={handleChapterJump}
+        />
+
+        <SectionSheetReveal variant="sheet">
+          <div className="mx-auto max-w-[1380px] px-5 pt-14 sm:px-8 lg:px-12 lg:pt-20">
           {/* Редакционный блок сезонного события, если активно в CMS (без карточек меню и цен) */}
           {livePromo && (
             <div className="mb-16 grid grid-cols-1 items-center gap-8 overflow-hidden rounded-[26px] border border-[#161210]/10 bg-[#161210] p-6 text-[#F6F1E9] sm:p-10 lg:mb-24 lg:grid-cols-12">
@@ -1272,6 +1399,7 @@ export function HomeExperience({
             </div>
           </div>
         </div>
+        </SectionSheetReveal>
       </section>
     </main>
   );
