@@ -3,7 +3,6 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { m } from "motion/react";
 import { Lock, ArrowLeft, CheckCircle2, AlertCircle } from "lucide-react";
 import {
   IS_STATIC_EXPORT,
@@ -66,7 +65,7 @@ export function AdminLoginClient({ dbDriver }: { dbDriver: "sqlite" | "supabase"
 
     if (IS_STATIC_EXPORT) {
       setRecoverInfo(
-        `Для входа в демонстрационную панель используйте логин ${STATIC_DEMO_EMAIL} и пароль ${STATIC_DEMO_DEFAULT_PASS} (указаны в карточке ниже).`
+        `Для входа в демонстрационную панель используйте логин ${STATIC_DEMO_EMAIL} и пароль ${STATIC_DEMO_DEFAULT_PASS} (указаны в карточке ниже).`,
       );
       return;
     }
@@ -84,7 +83,7 @@ export function AdminLoginClient({ dbDriver }: { dbDriver: "sqlite" | "supabase"
       } else {
         setRecoverInfo(
           data.message ??
-            "Если учётная запись существует, инструкции отправлены на указанную почту."
+            "Если учётная запись существует, инструкции отправлены на указанную почту.",
         );
       }
     } catch {
@@ -101,16 +100,16 @@ export function AdminLoginClient({ dbDriver }: { dbDriver: "sqlite" | "supabase"
   }
 
   return (
-    <div className="min-h-screen flex flex-col justify-between px-4 py-6 sm:px-6 lg:px-10 bg-[#F5F2EC]">
-      <div className="max-w-md w-full mx-auto flex items-center justify-between pt-2">
+    <div className="flex min-h-screen flex-col justify-between bg-[#F6F1E9] px-4 py-6 sm:px-6 lg:px-10">
+      <div className="mx-auto flex w-full max-w-md items-center justify-between pt-2">
         <Link
           href="/"
-          className="inline-flex items-center gap-2 text-xs uppercase tracking-[0.18em] text-[#5D554B] hover:text-[#141414] transition-colors py-2"
+          className="inline-flex items-center gap-2 rounded-full px-3 py-2 font-sans text-[11px] uppercase tracking-[0.18em] text-[#5C534B] transition-colors hover:bg-[#EFE8DC]/80 hover:text-[#161210]"
         >
-          <ArrowLeft className="w-3.5 h-3.5" />
-          На сайт NOIR
+          <ArrowLeft className="h-3.5 w-3.5" />
+          <span>На сайт NOIR</span>
         </Link>
-        <span className="text-[11px] uppercase tracking-[0.2em] text-[#8A8073]">
+        <span className="rounded-full border border-[#161210]/12 bg-[#FAF6F0] px-3 py-1 font-sans text-[10px] uppercase tracking-[0.2em] text-[#7A624B]">
           {IS_STATIC_EXPORT
             ? "Browser CMS"
             : dbDriver === "supabase"
@@ -119,21 +118,16 @@ export function AdminLoginClient({ dbDriver }: { dbDriver: "sqlite" | "supabase"
         </span>
       </div>
 
-      <m.div
-        initial={{ opacity: 0.9, y: 12 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
-        className="max-w-md w-full mx-auto my-8 bg-white border border-[#E4DFD5] p-6 sm:p-9 shadow-[0_24px_60px_-32px_rgba(20,20,20,0.16)]"
-      >
-        <div className="flex items-center gap-2.5 text-[11px] uppercase tracking-[0.22em] text-[#7A6F63] mb-3">
-          <Lock className="w-3.5 h-3.5" />
-          <span>NOIR Management</span>
+      <div className="mx-auto my-8 w-full max-w-md rounded-[28px] border border-[#161210]/10 bg-[#FAF6F0] p-6 shadow-[0_24px_60px_-32px_rgba(22,18,16,0.22)] sm:p-9">
+        <div className="mb-3 flex items-center gap-2.5 font-sans text-[10.5px] uppercase tracking-[0.24em] text-[#7A624B]">
+          <Lock className="h-3.5 w-3.5" />
+          <span>noir. · Management</span>
         </div>
 
-        <h1 className="font-serif text-3xl sm:text-4xl text-[#141414] leading-tight">
+        <h1 className="font-serif text-3xl font-light leading-tight text-[#161210] sm:text-4xl">
           {recoverMode ? "Восстановление доступа" : "Вход в панель"}
         </h1>
-        <p className="mt-2 text-sm text-[#5D554B] leading-relaxed">
+        <p className="mt-2 font-sans text-sm leading-relaxed text-[#5C534B]">
           {recoverMode
             ? "Укажите email администратора. Локально сброс пароля выполняется через CLI, а в Supabase — по письму."
             : "Авторизуйтесь для управления меню, категориями, акциями, медиатекой и текстами витрины."}
@@ -142,9 +136,9 @@ export function AdminLoginClient({ dbDriver }: { dbDriver: "sqlite" | "supabase"
         {error && (
           <div
             role="alert"
-            className="mt-5 flex items-start gap-2.5 border border-[#8E3B2E]/30 bg-[#FDF5F3] px-3.5 py-3 text-xs sm:text-sm text-[#7B281B]"
+            className="mt-5 flex items-start gap-2.5 rounded-2xl border border-[#8E3B2E]/25 bg-[#FDF5F3] px-4 py-3 text-xs text-[#7B281B] sm:text-sm"
           >
-            <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+            <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
             <span>{error}</span>
           </div>
         )}
@@ -152,18 +146,21 @@ export function AdminLoginClient({ dbDriver }: { dbDriver: "sqlite" | "supabase"
         {recoverInfo && (
           <div
             role="status"
-            className="mt-5 flex items-start gap-2.5 border border-[#3E5C45]/30 bg-[#F2F7F3] px-3.5 py-3 text-xs sm:text-sm text-[#28422E]"
+            className="mt-5 flex items-start gap-2.5 rounded-2xl border border-[#3E5C45]/25 bg-[#F2F7F3] px-4 py-3 text-xs text-[#28422E] sm:text-sm"
           >
-            <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5" />
+            <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" />
             <span>{recoverInfo}</span>
           </div>
         )}
 
-        <form onSubmit={recoverMode ? handleRecover : handleLogin} className="mt-6 space-y-4">
+        <form
+          onSubmit={recoverMode ? handleRecover : handleLogin}
+          className="mt-6 space-y-4"
+        >
           <div>
             <label
               htmlFor="admin-email"
-              className="block text-[11px] uppercase tracking-[0.18em] text-[#5D554B] mb-1.5"
+              className="mb-1.5 block font-sans text-[10.5px] uppercase tracking-[0.2em] text-[#5C534B]"
             >
               Логин (Email)
             </label>
@@ -175,7 +172,7 @@ export function AdminLoginClient({ dbDriver }: { dbDriver: "sqlite" | "supabase"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder={STATIC_DEMO_EMAIL}
-              className="w-full h-11 px-3.5 bg-[#FAF8F4] border border-[#DDD6C9] text-sm text-[#141414] placeholder:text-[#9D9386] focus:outline-none focus:border-[#141414]"
+              className="h-11 w-full rounded-[14px] border border-[#161210]/16 bg-[#F6F1E9] px-4 text-sm text-[#161210] placeholder:text-[#8E8479] focus:border-[#161210] focus:bg-[#FCF9F4] focus:outline-none"
             />
           </div>
 
@@ -183,7 +180,7 @@ export function AdminLoginClient({ dbDriver }: { dbDriver: "sqlite" | "supabase"
             <div>
               <label
                 htmlFor="admin-password"
-                className="block text-[11px] uppercase tracking-[0.18em] text-[#5D554B] mb-1.5"
+                className="mb-1.5 block font-sans text-[10.5px] uppercase tracking-[0.2em] text-[#5C534B]"
               >
                 Пароль
               </label>
@@ -195,7 +192,7 @@ export function AdminLoginClient({ dbDriver }: { dbDriver: "sqlite" | "supabase"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="••••••••"
-                className="w-full h-11 px-3.5 bg-[#FAF8F4] border border-[#DDD6C9] text-sm text-[#141414] placeholder:text-[#9D9386] focus:outline-none focus:border-[#141414]"
+                className="h-11 w-full rounded-[14px] border border-[#161210]/16 bg-[#F6F1E9] px-4 text-sm text-[#161210] placeholder:text-[#8E8479] focus:border-[#161210] focus:bg-[#FCF9F4] focus:outline-none"
               />
             </div>
           )}
@@ -203,7 +200,7 @@ export function AdminLoginClient({ dbDriver }: { dbDriver: "sqlite" | "supabase"
           <button
             type="submit"
             disabled={loading}
-            className="w-full h-11 bg-[#141414] text-[#F5F2EC] text-xs uppercase tracking-[0.2em] hover:bg-[#2B2723] disabled:opacity-60 transition-colors cursor-pointer"
+            className="h-12 w-full cursor-pointer rounded-full bg-[#161210] font-sans text-xs font-medium uppercase tracking-[0.2em] text-[#F6F1E9] shadow-[0_10px_24px_-12px_rgba(22,18,16,0.45)] transition-colors hover:bg-[#3A2C22] disabled:opacity-60"
           >
             {loading
               ? "Проверка..."
@@ -214,34 +211,38 @@ export function AdminLoginClient({ dbDriver }: { dbDriver: "sqlite" | "supabase"
         </form>
 
         {/* Данные доступа для заказчика */}
-        <div className="mt-6 border border-[#DFD8CA] bg-[#FAF8F4] p-4">
+        <div className="mt-6 rounded-[20px] border border-[#8C745D]/25 bg-[#EFE8DC]/75 p-4">
           <div className="flex items-center justify-between gap-2">
-            <span className="text-[10.5px] font-medium uppercase tracking-[0.18em] text-[#6B5A45]">
+            <span className="font-sans text-[10px] font-medium uppercase tracking-[0.2em] text-[#7A624B]">
               Данные для входа (заказчику)
             </span>
             {!recoverMode && (
               <button
                 type="button"
                 onClick={fillDemoCredentials}
-                className="text-[10.5px] uppercase tracking-[0.14em] underline underline-offset-4 text-[#141414] hover:text-[#6B5A45] cursor-pointer"
+                className="cursor-pointer rounded-full border border-[#161210]/18 bg-[#FAF6F0] px-3 py-1 font-sans text-[10px] uppercase tracking-[0.14em] text-[#161210] transition-colors hover:bg-[#161210] hover:text-[#F6F1E9]"
               >
                 Подставить
               </button>
             )}
           </div>
-          <div className="mt-2 space-y-1 text-xs sm:text-sm text-[#141414]">
+          <div className="mt-2.5 space-y-1 text-xs text-[#161210] sm:text-sm">
             <div>
-              <span className="text-[#6B6257]">Логин: </span>
-              <code className="font-mono font-medium select-all">{STATIC_DEMO_EMAIL}</code>
+              <span className="text-[#5C534B]">Логин: </span>
+              <code className="select-all font-mono font-medium">
+                {STATIC_DEMO_EMAIL}
+              </code>
             </div>
             <div>
-              <span className="text-[#6B6257]">Пароль: </span>
-              <code className="font-mono font-medium select-all">{STATIC_DEMO_DEFAULT_PASS}</code>
+              <span className="text-[#5C534B]">Пароль: </span>
+              <code className="select-all font-mono font-medium">
+                {STATIC_DEMO_DEFAULT_PASS}
+              </code>
             </div>
           </div>
         </div>
 
-        <div className="mt-5 pt-4 border-t border-[#ECE7DD] flex items-center justify-between text-xs text-[#6B6257]">
+        <div className="mt-5 flex items-center justify-between border-t border-[#161210]/10 pt-4 text-xs text-[#5C534B]">
           <button
             type="button"
             onClick={() => {
@@ -249,16 +250,18 @@ export function AdminLoginClient({ dbDriver }: { dbDriver: "sqlite" | "supabase"
               setError(null);
               setRecoverInfo(null);
             }}
-            className="underline underline-offset-4 hover:text-[#141414] cursor-pointer"
+            className="cursor-pointer underline underline-offset-4 hover:text-[#161210]"
           >
             {recoverMode ? "Вернуться ко входу" : "Забыли пароль?"}
           </button>
-          <span className="text-[11px] text-[#8A8073]">Защищённая сессия</span>
+          <span className="font-sans text-[10.5px] uppercase tracking-[0.16em] text-[#7D7369]">
+            Защищённая сессия
+          </span>
         </div>
-      </m.div>
+      </div>
 
-      <div className="max-w-md w-full mx-auto text-center text-[11px] text-[#8A8073] pb-2">
-        NOIR COFFEE • Signature CMS • Индексация отключена
+      <div className="mx-auto w-full max-w-md pb-2 text-center font-sans text-[10.5px] uppercase tracking-[0.18em] text-[#7D7369]">
+        NOIR COFFEE · Signature CMS · Индексация отключена
       </div>
     </div>
   );

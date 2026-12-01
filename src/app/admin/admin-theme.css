@@ -1,0 +1,53 @@
+/* Единый стиль NOIR Signature для всех разделов админ-панели (без анимаций, строго внутри .noir-admin-scope) */
+.noir-admin-scope {
+  background-color: #f6f1e9;
+  color: #161210;
+}
+
+/* Округлые карточки и панели внутри вкладок CRUD */
+.noir-admin-scope main .bg-white {
+  background-color: #faf6f0;
+  border-color: rgba(22, 18, 16, 0.1);
+  border-radius: 22px;
+  box-shadow: 0 12px 32px -26px rgba(22, 18, 16, 0.25);
+}
+
+.noir-admin-scope main .bg-\[\#EFECE6\],
+.noir-admin-scope main .bg-\[\#FAF8F4\],
+.noir-admin-scope main .bg-\[\#F4F0E8\] {
+  background-color: #efe8dc;
+  border-radius: 18px;
+}
+
+/* Поля ввода, списки и текстовые области */
+.noir-admin-scope input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+.noir-admin-scope select,
+.noir-admin-scope textarea {
+  border-radius: 14px;
+  border-color: rgba(22, 18, 16, 0.16);
+  background-color: #f6f1e9;
+  color: #161210;
+  transition: border-color 180ms ease, background-color 180ms ease;
+}
+
+.noir-admin-scope input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):focus,
+.noir-admin-scope select:focus,
+.noir-admin-scope textarea:focus {
+  border-color: #161210;
+  background-color: #fcf9f4;
+  outline: none;
+}
+
+/* Кнопки внутри вкладок админки — аккуратные скруглённые пилюли */
+.noir-admin-scope main button {
+  border-radius: 9999px;
+}
+
+.noir-admin-scope main .bg-\[\#141414\] {
+  background-color: #161210;
+  color: #f6f1e9;
+}
+
+.noir-admin-scope main img {
+  border-radius: 14px;
+}

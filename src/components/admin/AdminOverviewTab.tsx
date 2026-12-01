@@ -9,7 +9,15 @@ interface AdminOverviewTabProps {
   stats: AdminOverviewStats;
   auditLogs: AdminAuditLogRecord[];
   adminUser: Pick<AdminSessionInfo, "email" | "role">;
-  onNavigateTab: (tab: "menu" | "categories" | "promotions" | "media" | "content" | "settings") => void;
+  onNavigateTab: (
+    tab:
+      | "menu"
+      | "categories"
+      | "promotions"
+      | "media"
+      | "content"
+      | "settings",
+  ) => void;
 }
 
 export function AdminOverviewTab({
@@ -23,7 +31,10 @@ export function AdminOverviewTab({
     {
       label: "Активных позиций меню",
       value: `${stats.availableProducts} / ${stats.totalProducts}`,
-      note: stats.archivedProducts > 0 ? `В архиве: ${stats.archivedProducts}` : "Все в актуальном меню",
+      note:
+        stats.archivedProducts > 0
+          ? `В архиве: ${stats.archivedProducts}`
+          : "Все в актуальном меню",
       action: () => onNavigateTab("menu"),
       actionLabel: "Открыть меню",
     },
@@ -52,17 +63,22 @@ export function AdminOverviewTab({
 
   return (
     <div className="space-y-6">
-      <div className="bg-white border border-[#E4DFD5] p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+      {/* Тёмная эспрессо-шапка обзора в стилистике сайта */}
+      <div className="flex flex-col justify-between gap-5 rounded-[26px] border border-[#161210]/10 bg-[#161210] p-6 text-[#F6F1E9] sm:flex-row sm:items-center sm:p-8">
         <div>
-          <p className="text-[11px] uppercase tracking-[0.18em] text-[#7A6F63]">
-            Состояние системы
+          <p className="font-sans text-[10.5px] uppercase tracking-[0.24em] text-[#D7C3AE]">
+            Состояние системы · NOIR CMS
           </p>
-          <h2 className="mt-1 font-serif text-2xl sm:text-3xl text-[#141414]">
+          <h2 className="mt-2 font-serif text-2xl font-light text-[#F6F1E9] sm:text-3xl">
             Добро пожаловать, {adminUser.email}
           </h2>
-          <p className="mt-1 text-xs sm:text-sm text-[#5D554B]">
-            Роль: <strong className="font-medium text-[#141414]">{adminUser.role}</strong> • Источник данных:{" "}
-            <strong className="font-medium text-[#141414]">
+          <p className="mt-2 font-sans text-xs text-[#E6DDD1]/80 sm:text-sm">
+            Роль:{" "}
+            <strong className="font-medium text-[#F6F1E9]">
+              {adminUser.role}
+            </strong>{" "}
+            · Источник данных:{" "}
+            <strong className="font-medium text-[#F6F1E9]">
               {IS_STATIC_EXPORT
                 ? "Локальное хранилище браузера (GitHub Pages CMS)"
                 : dbDriver === "supabase"
@@ -71,37 +87,45 @@ export function AdminOverviewTab({
             </strong>
           </p>
         </div>
+
         {stats.isDemoContacts && (
           <button
             type="button"
             onClick={() => onNavigateTab("settings")}
-            className="text-left sm:text-right border border-[#D4B483] bg-[#FDF8EE] px-4 py-2.5 text-xs text-[#6B4E23] hover:bg-[#F9EEDB] transition-colors cursor-pointer"
+            className="cursor-pointer rounded-2xl border border-[#D7C3AE]/35 bg-[#221C18] px-5 py-3 text-left text-xs text-[#E6DDD1] transition-colors hover:border-[#D7C3AE] hover:bg-[#2B231E] sm:text-right"
           >
-            <div className="font-medium uppercase tracking-[0.14em] text-[10px]">
+            <div className="font-sans text-[10px] font-medium uppercase tracking-[0.18em] text-[#D7C3AE]">
               Демо-контакты активны
             </div>
-            <div className="mt-0.5">Обновите адрес и телефон в «Настройках»</div>
+            <div className="mt-0.5 text-[#F6F1E9]">
+              Обновите адрес и телефон в «Настройках»
+            </div>
           </button>
         )}
       </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      {/* 4 карточки показателей */}
+      <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
         {cards.map((card) => (
           <div
             key={card.label}
-            className="bg-white border border-[#E4DFD5] p-5 flex flex-col justify-between"
+            className="flex flex-col justify-between rounded-[22px] border border-[#161210]/10 bg-[#FAF6F0] p-6 transition-colors hover:border-[#8C745D]/45"
           >
             <div>
-              <p className="text-[11px] uppercase tracking-[0.16em] text-[#7A6F63]">
+              <p className="font-sans text-[10.5px] uppercase tracking-[0.2em] text-[#7A624B]">
                 {card.label}
               </p>
-              <div className="mt-2 font-serif text-3xl text-[#141414]">{card.value}</div>
-              <p className="mt-1.5 text-xs text-[#5D554B]">{card.note}</p>
+              <div className="mt-2.5 font-serif text-4xl font-light text-[#161210]">
+                {card.value}
+              </div>
+              <p className="mt-2 font-sans text-xs leading-relaxed text-[#5C534B]">
+                {card.note}
+              </p>
             </div>
             <button
               type="button"
               onClick={card.action}
-              className="mt-4 pt-3 border-t border-[#EFECE4] text-left text-xs uppercase tracking-[0.16em] text-[#141414] hover:text-[#6B5A45] transition-colors cursor-pointer"
+              className="mt-5 cursor-pointer border-t border-[#161210]/10 pt-3.5 text-left font-sans text-[11px] font-medium uppercase tracking-[0.18em] text-[#161210] transition-colors hover:text-[#7A624B]"
             >
               {card.actionLabel} →
             </button>
@@ -109,40 +133,41 @@ export function AdminOverviewTab({
         ))}
       </div>
 
-      <div className="bg-white border border-[#E4DFD5] p-5 sm:p-6">
-        <div className="flex items-center justify-between gap-3 pb-4 border-b border-[#EFECE4]">
+      {/* Журнал изменений */}
+      <div className="rounded-[24px] border border-[#161210]/10 bg-[#FAF6F0] p-6 sm:p-7">
+        <div className="flex items-center justify-between gap-3 border-b border-[#161210]/10 pb-4">
           <div>
-            <h3 className="font-serif text-xl sm:text-2xl text-[#141414]">
+            <h3 className="font-serif text-xl font-light text-[#161210] sm:text-2xl">
               Журнал изменений CMS
             </h3>
-            <p className="text-xs text-[#5D554B]">
-              Реальные действия администраторов из базы данных (последние {auditLogs.length})
+            <p className="mt-0.5 font-sans text-xs text-[#5C534B]">
+              Реальные действия администраторов (последние {auditLogs.length})
             </p>
           </div>
         </div>
 
         {auditLogs.length === 0 ? (
-          <p className="py-6 text-sm text-[#6B6257]">
+          <p className="py-6 font-sans text-sm text-[#5C534B]">
             Журнал пока пуст — внесите первое изменение в меню или настройках.
           </p>
         ) : (
-          <div className="divide-y divide-[#F0ECE3] mt-2">
+          <div className="mt-2 divide-y divide-[#161210]/8">
             {auditLogs.map((log) => (
               <div
                 key={log.id}
-                className="py-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1 text-xs sm:text-sm"
+                className="flex flex-col justify-between gap-1.5 py-3.5 text-xs sm:flex-row sm:items-center sm:text-sm"
               >
-                <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                  <span className="px-2 py-0.5 bg-[#F4F0E8] text-[#141414] font-mono text-[11px]">
+                <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
+                  <span className="rounded-full bg-[#EFE8DC] px-3 py-0.5 font-mono text-[11px] text-[#161210]">
                     {log.action}
                   </span>
-                  <span className="text-[#5D554B]">
+                  <span className="text-[#4F4740]">
                     {log.entityType}
                     {log.entityId ? ` #${log.entityId.slice(0, 8)}` : ""}
                   </span>
-                  <span className="text-[#8A8073]">• {log.actorEmail}</span>
+                  <span className="text-[#7D7369]">· {log.actorEmail}</span>
                 </div>
-                <span className="text-[11px] text-[#8A8073] shrink-0">
+                <span className="shrink-0 font-sans text-[11px] text-[#7D7369]">
                   {new Date(log.createdAt).toLocaleString("ru-RU")}
                 </span>
               </div>

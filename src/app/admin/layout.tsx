@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import "./admin-theme.css";
 
 export const metadata: Metadata = {
   title: {
@@ -18,7 +19,7 @@ export default function AdminLayout({
   children: React.ReactNode;
 }) {
   return (
-    <div className="min-h-screen bg-[#F5F2EC] text-[#141414]">
+    <div className="noir-admin-scope min-h-screen bg-[#F6F1E9] text-[#161210]">
       {children}
     </div>
   );
