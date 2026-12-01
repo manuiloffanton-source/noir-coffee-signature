@@ -408,7 +408,8 @@ export function WipeImageStage({
 }
 
 /**
- * Компактный правый индекс глав (xl+) без постоянных scroll-подписок.
+ * Компактный правый индекс глав (xl+) с точным определением текущей секции
+ * по центру экрана (без багов частичных батчей IntersectionObserver при скролле вверх).
  */
 export function ChapterRail({
   onNavigate,
@@ -419,31 +420,58 @@ export function ChapterRail({
   const [activeId, setActiveId] = useState<string>("hero");
 
   useEffect(() => {
-    const elements = HOME_CHAPTERS.map((ch) =>
-      document.getElementById(ch.id),
-    ).filter((el): el is HTMLElement => Boolean(el));
-    if (!elements.length) return;
+    let rafId = 0;
 
-    const observer = new IntersectionObserver(
-      (entries) => {
-        const intersecting = entries
-          .filter((entry) => entry.isIntersecting)
-          .sort((a, b) => b.intersectionRatio - a.intersectionRatio);
-        if (intersecting[0]?.target.id) {
-          setActiveId(intersecting[0].target.id);
+    const computeActiveChapter = () => {
+      rafId = 0;
+      const scrollY = window.scrollY;
+      const viewportHeight = window.innerHeight;
+      const docHeight = document.documentElement.scrollHeight;
+
+      if (scrollY <= 40) {
+        setActiveId((prev) => (prev === "hero" ? prev : "hero"));
+        return;
+      }
+
+      if (scrollY + viewportHeight >= docHeight - 24) {
+        const lastId = HOME_CHAPTERS[HOME_CHAPTERS.length - 1].id;
+        setActiveId((prev) => (prev === lastId ? prev : lastId));
+        return;
+      }
+
+      const probeY = viewportHeight * 0.42;
+      let nextId: string = HOME_CHAPTERS[0].id;
+
+      for (const ch of HOME_CHAPTERS) {
+        const el = document.getElementById(ch.id);
+        if (!el) continue;
+        const rect = el.getBoundingClientRect();
+        if (rect.top <= probeY) {
+          nextId = ch.id;
         }
-      },
-      {
-        rootMargin: "-35% 0px -45% 0px",
-        threshold: [0, 0.25, 0.5],
-      },
-    );
+      }
 
-    elements.forEach((el) => observer.observe(el));
-    return () => observer.disconnect();
+      setActiveId((prev) => (prev === nextId ? prev : nextId));
+    };
+
+    const scheduleCheck = () => {
+      if (rafId !== 0) return;
+      rafId = window.requestAnimationFrame(computeActiveChapter);
+    };
+
+    computeActiveChapter();
+    window.addEventListener("scroll", scheduleCheck, { passive: true });
+    window.addEventListener("resize", scheduleCheck, { passive: true });
+
+    return () => {
+      if (rafId !== 0) window.cancelAnimationFrame(rafId);
+      window.removeEventListener("scroll", scheduleCheck);
+      window.removeEventListener("resize", scheduleCheck);
+    };
   }, []);
 
   const handleSelect = (id: string) => {
+    setActiveId(id);
     if (onNavigate) {
       onNavigate(id);
       return;
