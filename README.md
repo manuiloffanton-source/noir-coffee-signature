@@ -1,5 +1,7 @@
 # NOIR COFFEE — Signature Edition
 
+**Сайт проекта:** https://manuiloffanton-source.github.io/noir-coffee-signature/
+
 Многостраничный веб-сайт спешелти-кофейни **NOIR COFFEE**, созданный по принципу **Mobile First** с кинематографичной хореографией на базе **Motion (`motion/react`)**, реальной реляционной базой данных и защищённой административной панелью (`/admin`).
 
 ## Основные маршруты
