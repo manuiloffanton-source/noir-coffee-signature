@@ -485,7 +485,7 @@ export function AboutEditorialClient({
         className="mx-auto max-w-[1380px] px-5 pt-10 pb-16 sm:px-8 lg:px-12 lg:pt-14 lg:pb-24"
       >
         <div className="grid grid-cols-1 items-center gap-10 lg:grid-cols-12 lg:gap-12">
-          <div className="lg:col-span-6">
+          <div className="lg:order-2 lg:col-span-6 lg:pl-4">
             <m.div
               initial={reduceMotion ? false : { opacity: 0, y: 10 }}
               animate={{ opacity: 1, y: 0 }}
@@ -598,7 +598,7 @@ export function AboutEditorialClient({
           </div>
 
           {/* Широкоформатный кинокадр Пролога */}
-          <div className="lg:col-span-6">
+          <div className="lg:order-1 lg:col-span-6">
             <m.div
               initial={reduceMotion ? false : { opacity: 0, scale: 0.97 }}
               animate={{ opacity: 1, scale: 1 }}
