@@ -4,6 +4,7 @@ import Link from "next/link";
 import {
   AnimatePresence,
   m,
+  useInView,
   useMotionValue,
   useReducedMotion,
   useScroll,
@@ -464,6 +465,13 @@ export function HomeExperience({
     offset: ["start end", "end start"],
   });
   const marqueeBridgeX = useTransform(marqueeBridgeScroll, [0, 1], [42, -42]);
+
+  // Акт V: надёжный триггер раскрытия фото сезонного предложения (на внешнем необрезанном контейнере)
+  const promoImageWrapRef = useRef<HTMLDivElement | null>(null);
+  const promoImageInView = useInView(promoImageWrapRef, {
+    once: true,
+    amount: "some",
+  });
 
   // Тёплое световое пятно на Акте II при движении курсора
   const glowX = useSpring(useMotionValue(50), { stiffness: 140, damping: 28 });
@@ -1304,15 +1312,18 @@ export function HomeExperience({
           {/* Редакционный блок сезонного события, если активно в CMS (без карточек меню и цен) */}
           {livePromo && (
             <div className="mb-16 grid grid-cols-1 items-center gap-8 overflow-hidden rounded-[26px] border border-[#161210]/10 bg-[#161210] p-6 text-[#F6F1E9] sm:p-10 lg:mb-24 lg:grid-cols-12">
-              <div className="lg:col-span-5">
+              <div ref={promoImageWrapRef} className="lg:col-span-5">
                 <m.div
                   initial={
                     reduceMotion
                       ? false
                       : { clipPath: "inset(0% 100% 0% 0%)", scale: 1.06 }
                   }
-                  whileInView={{ clipPath: "inset(0% 0% 0% 0%)", scale: 1 }}
-                  viewport={{ once: true, amount: 0.35 }}
+                  animate={
+                    reduceMotion || promoImageInView
+                      ? { clipPath: "inset(0% 0% 0% 0%)", scale: 1 }
+                      : { clipPath: "inset(0% 100% 0% 0%)", scale: 1.06 }
+                  }
                   transition={{ duration: 0.72, ease: STUDIO_EASE }}
                   className="aspect-[4/3] overflow-hidden rounded-2xl will-change-[clip-path,transform]"
                 >
