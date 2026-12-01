@@ -1,7 +1,7 @@
 "use client";
 
-import { m, useReducedMotion } from "motion/react";
-import { useEffect, useState } from "react";
+import { m, useInView, useReducedMotion } from "motion/react";
+import { useEffect, useRef, useState } from "react";
 
 const STUDIO_EASE: [number, number, number, number] = [0.76, 0, 0.24, 1];
 const REVEAL_EASE: [number, number, number, number] = [0.22, 1, 0.36, 1];
@@ -65,6 +65,8 @@ export function RevealMaskTitle({
   as = "h2",
 }: RevealMaskTitleProps) {
   const reduceMotion = useReducedMotion();
+  const containerRef = useRef<HTMLSpanElement | null>(null);
+  const isInView = useInView(containerRef, { once: true, amount: "some" });
   const words = text.trim().split(/\s+/).filter(Boolean);
 
   const inner = reduceMotion ? (
@@ -77,16 +79,19 @@ export function RevealMaskTitle({
       ))}
     </>
   ) : (
-    <>
+    <span ref={containerRef} className="inline-block">
       {words.map((word, idx) => (
         <span
           key={`${word}-${idx}`}
           className="inline-block overflow-hidden align-bottom pb-[0.09em] -mb-[0.09em]"
         >
           <m.span
-            initial={{ y: "112%", rotate: 2, opacity: 0.01 }}
-            whileInView={{ y: "0%", rotate: 0, opacity: 1 }}
-            viewport={{ once: true, amount: 0.35 }}
+            initial={{ y: "108%", rotate: 1.5, opacity: 0 }}
+            animate={
+              isInView
+                ? { y: "0%", rotate: 0, opacity: 1 }
+                : { y: "108%", rotate: 1.5, opacity: 0 }
+            }
             transition={{
               duration: 0.66,
               delay: delay + idx * 0.06,
@@ -99,7 +104,7 @@ export function RevealMaskTitle({
           </m.span>
         </span>
       ))}
-    </>
+    </span>
   );
 
   if (as === "h1") return <h1 className={className}>{inner}</h1>;
@@ -336,7 +341,7 @@ export function ChapterRail() {
   return (
     <nav
       aria-label="Навигация по разделам витрины"
-      className="fixed right-5 top-1/2 z-30 hidden -translate-y-1/2 flex-col items-end gap-3 xl:flex"
+      className="fixed right-3.5 top-1/2 z-30 hidden -translate-y-1/2 flex-col items-end gap-3 xl:flex"
     >
       {CHAPTERS.map((ch) => {
         const isActive = activeId === ch.id;
@@ -350,10 +355,10 @@ export function ChapterRail() {
             className="group flex items-center gap-2.5 rounded-full py-1 pl-2 pr-1 text-right transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#8C745D]"
           >
             <span
-              className={`rounded-full border px-2.5 py-0.5 font-sans text-[10px] uppercase tracking-[0.18em] backdrop-blur-sm transition-all duration-300 ${
+              className={`pointer-events-none translate-x-2 rounded-full border px-2.5 py-0.5 font-sans text-[10px] uppercase tracking-[0.18em] opacity-0 backdrop-blur-sm transition-all duration-300 group-hover:translate-x-0 group-hover:opacity-100 group-focus-visible:translate-x-0 group-focus-visible:opacity-100 ${
                 isActive
-                  ? "border-[#8C745D]/40 bg-[#F6F1E9]/90 text-[#161210] opacity-100 translate-x-0"
-                  : "border-[#161210]/10 bg-[#F6F1E9]/80 text-[#72685F] opacity-0 translate-x-2 pointer-events-none group-hover:opacity-100 group-hover:translate-x-0"
+                  ? "border-[#8C745D]/40 bg-[#F6F1E9]/95 text-[#161210]"
+                  : "border-[#161210]/10 bg-[#F6F1E9]/90 text-[#72685F]"
               }`}
             >
               {ch.num} · {ch.label}

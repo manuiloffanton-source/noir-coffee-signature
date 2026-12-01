@@ -450,7 +450,7 @@ export function HomeExperience({
       {/* ===================================================================== */}
       <section
         id="hero"
-        className="relative flex min-h-[calc(100svh-5rem)] flex-col justify-between pb-10 pt-5 lg:min-h-[calc(100svh-5.5rem)] lg:py-10"
+        className="relative flex min-h-[100svh] flex-col justify-between pb-8 pt-[78px] lg:pb-10 lg:pt-[108px]"
       >
         <div className="mx-auto w-full max-w-[1380px] px-5 sm:px-8 lg:px-12">
           {/* Desktop композиция Hero */}
@@ -519,7 +519,7 @@ export function HomeExperience({
                 <MagneticButton strength={0.28}>
                   <Link
                     href="/menu"
-                    className="noir-cta inline-flex items-center gap-3 rounded-full px-7 py-3.5 font-sans text-xs font-medium uppercase tracking-[0.2em]"
+                    className="inline-flex items-center gap-3 rounded-full bg-[#161210] px-7 py-3.5 font-sans text-xs font-medium uppercase tracking-[0.2em] text-[#F6F1E9] shadow-[0_12px_28px_-12px_rgba(22,18,16,0.45)] transition-colors duration-300 hover:bg-[#3A2C22]"
                   >
                     <span>{liveContent.heroCtaLabel || "Смотреть меню"}</span>
                     <span aria-hidden="true" className="text-sm leading-none">
@@ -560,7 +560,7 @@ export function HomeExperience({
                       type="button"
                       onClick={() => setActiveHeroIdx(idx)}
                       aria-pressed={active}
-                      className={`relative rounded-full border px-3.5 py-1.5 font-sans text-[11px] uppercase tracking-[0.16em] transition-colors ${
+                      className={`relative isolate overflow-hidden rounded-full border px-3.5 py-1.5 font-sans text-[11px] uppercase tracking-[0.16em] transition-colors ${
                         active
                           ? "border-[#161210] text-[#F6F1E9]"
                           : "border-[#161210]/15 bg-[#EFE8DC]/70 text-[#5C534B] hover:border-[#8C745D]/50 hover:text-[#161210]"
@@ -574,10 +574,10 @@ export function HomeExperience({
                             stiffness: 320,
                             damping: 30,
                           }}
-                          className="absolute inset-0 -z-10 rounded-full bg-[#161210]"
+                          className="absolute inset-0 rounded-full bg-[#161210]"
                         />
                       )}
-                      <span>
+                      <span className="relative z-10">
                         {scene.code} · {scene.label}
                       </span>
                     </button>
@@ -666,24 +666,24 @@ export function HomeExperience({
           </div>
 
           {/* Mobile композиция Hero — помещается на 390x844 выше линии сгиба */}
-          <div className="flex flex-col gap-5 lg:hidden">
+          <div className="flex flex-col gap-4 lg:hidden">
             <div>
               <p className="mb-2 flex items-center gap-2 font-sans text-[10px] uppercase tracking-[0.24em] text-[#7A624B]">
                 <span className="inline-block h-px w-5 bg-[#8C745D]" />
                 {liveContent.heroEyebrow}
               </p>
-              <h1 className="font-serif text-[2.45rem] font-light leading-[0.98] tracking-[-0.02em] text-[#161210]">
+              <h1 className="font-serif text-[2.35rem] font-light leading-[0.98] tracking-[-0.02em] text-[#161210]">
                 <span className="block">{heroLine1}</span>
                 <span className="block italic text-[#5B4837]">{heroLine2}</span>
               </h1>
-              <p className="mt-3 font-sans text-sm leading-relaxed text-[#4F4740]">
+              <p className="mt-2.5 font-sans text-sm leading-relaxed text-[#4F4740]">
                 {liveContent.heroSubtitle}
               </p>
               <div className="mt-4 flex flex-wrap items-center gap-3">
                 <MagneticButton strength={0.18}>
                   <Link
                     href="/menu"
-                    className="noir-cta inline-flex items-center gap-2.5 rounded-full px-5 py-2.5 font-sans text-[11px] font-medium uppercase tracking-[0.18em]"
+                    className="inline-flex items-center gap-2.5 rounded-full bg-[#161210] px-5 py-2.5 font-sans text-[11px] font-medium uppercase tracking-[0.18em] text-[#F6F1E9] shadow-[0_10px_24px_-12px_rgba(22,18,16,0.45)] transition-colors duration-300 hover:bg-[#3A2C22]"
                   >
                     <span>{liveContent.heroCtaLabel || "Смотреть меню"}</span>
                     <span aria-hidden="true">→</span>
@@ -699,7 +699,7 @@ export function HomeExperience({
               </div>
             </div>
 
-            <div className="relative aspect-[4/3.6] w-full overflow-hidden rounded-2xl border border-[#161210]/10 bg-[#E5DDD0]">
+            <div className="relative aspect-[4/3.35] w-full overflow-hidden rounded-2xl border border-[#161210]/10 bg-[#E5DDD0]">
               <WipeImageStage
                 image={heroMobileImage}
                 direction="horizontal"
@@ -1037,7 +1037,7 @@ export function HomeExperience({
                     type="button"
                     onClick={() => setActiveRhythmIdx(idx)}
                     aria-pressed={active}
-                    className={`relative rounded-full border px-4 py-2 font-sans text-[11px] uppercase tracking-[0.18em] transition-colors ${
+                    className={`relative isolate overflow-hidden rounded-full border px-4 py-2 font-sans text-[11px] uppercase tracking-[0.18em] transition-colors ${
                       active
                         ? "border-[#161210] text-[#F6F1E9]"
                         : "border-[#161210]/15 bg-[#F6F1E9] text-[#5C534B] hover:border-[#8C745D]"
@@ -1051,10 +1051,10 @@ export function HomeExperience({
                           stiffness: 320,
                           damping: 30,
                         }}
-                        className="absolute inset-0 -z-10 rounded-full bg-[#161210]"
+                        className="absolute inset-0 rounded-full bg-[#161210]"
                       />
                     )}
-                    <span>{rhythm.tabLabel}</span>
+                    <span className="relative z-10">{rhythm.tabLabel}</span>
                   </button>
                 );
               })}
@@ -1255,7 +1255,7 @@ export function HomeExperience({
                 <MagneticButton strength={0.28}>
                   <Link
                     href="/contacts"
-                    className="noir-cta inline-flex items-center gap-3 rounded-full px-7 py-3.5 font-sans text-xs font-medium uppercase tracking-[0.2em]"
+                    className="inline-flex items-center gap-3 rounded-full bg-[#161210] px-7 py-3.5 font-sans text-xs font-medium uppercase tracking-[0.2em] text-[#F6F1E9] shadow-[0_12px_28px_-12px_rgba(22,18,16,0.45)] transition-colors duration-300 hover:bg-[#3A2C22]"
                   >
                     <span>Спланировать визит</span>
                     <span aria-hidden="true">→</span>
