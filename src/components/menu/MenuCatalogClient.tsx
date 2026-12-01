@@ -629,7 +629,7 @@ export function MenuCatalogClient({
             </div>
 
             {/* Быстрые фильтры настроения */}
-            <div className="no-scrollbar mt-3.5 flex items-center gap-2 overflow-x-auto pb-1">
+            <div className="no-scrollbar mt-3.5 flex items-center gap-1.5 overflow-x-auto pb-1 sm:flex-wrap sm:overflow-visible">
               <span className="inline-flex shrink-0 items-center gap-1.5 pr-1 font-sans text-[10px] uppercase tracking-[0.2em] text-[#7D7369]">
                 <SlidersHorizontal className="h-3 w-3" aria-hidden="true" />
               </span>
@@ -791,13 +791,8 @@ export function MenuCatalogClient({
               transition={{ duration: 0.3, ease: SMOOTH_EASE }}
               className="space-y-16 lg:space-y-24"
             >
-              {groupedCategories.map((group) => (
-                <SectionScrollTransition
-                  key={group.category.id}
-                  yOffset={28}
-                  scaleFrom={0.985}
-                  duration={0.65}
-                >
+              {groupedCategories.map((group, groupIdx) => {
+                const sectionContent = (
                   <div
                     id={`menu-cat-${group.category.slug}`}
                     className="scroll-mt-36"
@@ -807,10 +802,16 @@ export function MenuCatalogClient({
                         <p className="mb-2 font-sans text-[10.5px] uppercase tracking-[0.26em] text-[#7A624B]">
                           {group.indexNum} · {group.items.length} поз.
                         </p>
-                        <RevealMaskTitle
-                          text={group.category.name}
-                          className="font-serif text-[clamp(1.9rem,3.4vw,3rem)] font-light leading-[1.06] text-[#161210]"
-                        />
+                        {groupIdx === 0 ? (
+                          <h2 className="font-serif text-[clamp(1.9rem,3.4vw,3rem)] font-light leading-[1.06] text-[#161210]">
+                            {group.category.name}
+                          </h2>
+                        ) : (
+                          <RevealMaskTitle
+                            text={group.category.name}
+                            className="font-serif text-[clamp(1.9rem,3.4vw,3rem)] font-light leading-[1.06] text-[#161210]"
+                          />
+                        )}
                       </div>
                       {group.category.description && (
                         <p className="max-w-md font-sans text-[13.5px] leading-relaxed text-[#5C534B]">
@@ -827,8 +828,25 @@ export function MenuCatalogClient({
                       )}
                     </div>
                   </div>
-                </SectionScrollTransition>
-              ))}
+                );
+
+                if (groupIdx === 0) {
+                  return (
+                    <div key={group.category.id}>{sectionContent}</div>
+                  );
+                }
+
+                return (
+                  <SectionScrollTransition
+                    key={group.category.id}
+                    yOffset={28}
+                    scaleFrom={0.985}
+                    duration={0.65}
+                  >
+                    {sectionContent}
+                  </SectionScrollTransition>
+                );
+              })}
             </m.div>
           ) : (
             <m.div
