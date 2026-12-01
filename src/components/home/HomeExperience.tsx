@@ -31,6 +31,8 @@ import {
   HOME_CHAPTERS,
   type HomeChapterItem,
   RevealMaskTitle,
+  ScrollChapterBadge,
+  ScrollParallaxSlide,
   SectionDepthExit,
   SectionJumpCurtain,
   SectionSheetReveal,
@@ -428,35 +430,51 @@ export function HomeExperience({
     rawMouseY.set(0);
   };
 
+  // Акт I: разнонаправленный параллакс колонок Hero при начале скролла
+  const heroSectionRef = useRef<HTMLElement | null>(null);
+  const { scrollYProgress: heroScrollRaw } = useScroll({
+    target: heroSectionRef,
+    offset: ["start start", "end start"],
+  });
+  const heroScroll = useSpring(heroScrollRaw, {
+    stiffness: 120,
+    damping: 26,
+    mass: 0.4,
+  });
+  const heroLeftY = useTransform(heroScroll, [0, 1], [0, -36]);
+  const heroRightY = useTransform(heroScroll, [0, 1], [0, 48]);
+  const heroRightRotate = useTransform(heroScroll, [0, 1], [0, -1.4]);
+
   // Акт II: Скролл-прогресс для широкого шторного раскрытия + параллакс без sticky
   const act2Ref = useRef<HTMLElement | null>(null);
   const { scrollYProgress: act2EntranceRaw } = useScroll({
     target: act2Ref,
-    offset: ["start end", "start 22%"],
+    offset: ["start end", "start 20%"],
   });
   const { scrollYProgress: act2ParallaxRaw } = useScroll({
     target: act2Ref,
     offset: ["start end", "end start"],
   });
   const act2Entrance = useSpring(act2EntranceRaw, {
-    stiffness: 120,
-    damping: 26,
+    stiffness: 115,
+    damping: 25,
     mass: 0.45,
   });
   const act2Parallax = useSpring(act2ParallaxRaw, {
-    stiffness: 120,
-    damping: 26,
+    stiffness: 115,
+    damping: 25,
     mass: 0.45,
   });
 
   const act2ClipPath = useTransform(
     act2Entrance,
     [0, 1],
-    ["inset(7% 4.5% 0% 4.5% round 30px)", "inset(0% 0% 0% 0% round 0px)"],
+    ["inset(12% 9% 6% 9% round 44px)", "inset(0% 0% 0% 0% round 0px)"],
   );
-  const act2BgY = useTransform(act2Parallax, [0, 1], ["-6%", "6%"]);
-  const act2TitleLeftX = useTransform(act2Entrance, [0, 1], [-28, 0]);
-  const act2TitleRightX = useTransform(act2Entrance, [0, 1], [28, 0]);
+  const act2BgY = useTransform(act2Parallax, [0, 1], ["-10%", "10%"]);
+  const act2BgScale = useTransform(act2Entrance, [0, 1], [1.18, 1]);
+  const act2TitleLeftX = useTransform(act2Entrance, [0, 1], [-62, 0]);
+  const act2TitleRightX = useTransform(act2Entrance, [0, 1], [62, 0]);
 
   // Акт IV -> V: сдвиг тёмного моста бегущей строки по скроллу
   const marqueeBridgeRef = useRef<HTMLDivElement | null>(null);
@@ -464,7 +482,7 @@ export function HomeExperience({
     target: marqueeBridgeRef,
     offset: ["start end", "end start"],
   });
-  const marqueeBridgeX = useTransform(marqueeBridgeScroll, [0, 1], [42, -42]);
+  const marqueeBridgeX = useTransform(marqueeBridgeScroll, [0, 1], [96, -96]);
 
   // Акт V: надёжный триггер раскрытия фото сезонного предложения (на внешнем необрезанном контейнере)
   const promoImageWrapRef = useRef<HTMLDivElement | null>(null);
@@ -523,19 +541,24 @@ export function HomeExperience({
       <StudioCurtainIntro />
       <SectionJumpCurtain target={jumpState.target} phase={jumpState.phase} />
       <ChapterRail onNavigate={handleChapterJump} />
+      <ScrollChapterBadge />
 
       {/* ===================================================================== */}
       {/* АКТ I · HERO ВИТРИНЫ                                                 */}
       {/* ===================================================================== */}
       <section
         id="hero"
+        ref={heroSectionRef}
         className="relative flex min-h-[100svh] flex-col justify-between pb-8 pt-[78px] lg:pb-10 lg:pt-[108px]"
       >
         <SectionDepthExit>
         <div className="mx-auto w-full max-w-[1380px] px-5 sm:px-8 lg:px-12">
           {/* Desktop композиция Hero */}
           <div className="hidden lg:grid lg:grid-cols-12 lg:items-center lg:gap-10">
-            <div className="col-span-6 pr-4">
+            <m.div
+              style={reduceMotion ? undefined : { y: heroLeftY }}
+              className="col-span-6 pr-4 will-change-transform"
+            >
               <m.div
                 initial={reduceMotion ? false : { opacity: 0, y: 12 }}
                 animate={{ opacity: 1, y: 0 }}
@@ -664,15 +687,23 @@ export function HomeExperience({
                   );
                 })}
               </m.div>
-            </div>
+            </m.div>
 
             {/* Правая 3D-сцена со шторным переходом WipeImageStage */}
-            <div
+            <m.div
               ref={heroStageRef}
               onPointerMove={handleHeroPointerMove}
               onPointerLeave={resetHeroPointer}
-              className="col-span-6"
-              style={{ perspective: 1200 }}
+              className="col-span-6 will-change-transform"
+              style={
+                reduceMotion
+                  ? { perspective: 1200 }
+                  : {
+                      perspective: 1200,
+                      y: heroRightY,
+                      rotate: heroRightRotate,
+                    }
+              }
             >
               <m.div
                 initial={reduceMotion ? false : { opacity: 0, scale: 0.96 }}
@@ -742,7 +773,7 @@ export function HomeExperience({
                   </button>
                 </m.div>
               </m.div>
-            </div>
+            </m.div>
           </div>
 
           {/* Mobile композиция Hero — помещается на 390x844 выше линии сгиба */}
@@ -862,11 +893,13 @@ export function HomeExperience({
           style={reduceMotion ? undefined : { clipPath: act2ClipPath }}
           className="relative flex min-h-[68vh] items-center overflow-hidden bg-[#161210] py-20 text-[#F6F1E9] lg:min-h-[78vh] lg:py-28 will-change-[clip-path]"
         >
-          {/* Параллакс-фон */}
+          {/* Параллакс-фон с плавным зумом при входе */}
           <m.div
             aria-hidden="true"
-            style={reduceMotion ? undefined : { y: act2BgY }}
-            className="pointer-events-none absolute -inset-y-12 inset-x-0 will-change-transform"
+            style={
+              reduceMotion ? undefined : { y: act2BgY, scale: act2BgScale }
+            }
+            className="pointer-events-none absolute -inset-y-16 inset-x-0 will-change-transform"
           >
             <img
               src={withBasePath(
@@ -973,8 +1006,9 @@ export function HomeExperience({
 
         <ArchitecturalRule className="mb-10" />
 
-        {/* Desktop интерактивный аккордеон */}
-        <div className="hidden lg:flex lg:h-[500px] lg:gap-4">
+        {/* Desktop интерактивный аккордеон со скролл-подъёмом */}
+        <ScrollParallaxSlide fromY={72} fromScale={0.94} className="hidden lg:block">
+          <div className="flex h-[500px] gap-4">
           {RITUAL_STEPS.map((step, idx) => {
             const active = idx === activeCraftIdx;
             return (
@@ -1044,7 +1078,8 @@ export function HomeExperience({
               </m.article>
             );
           })}
-        </div>
+          </div>
+        </ScrollParallaxSlide>
 
         {/* Mobile переключатель + свайп-карточка */}
         <div className="lg:hidden">
@@ -1195,8 +1230,13 @@ export function HomeExperience({
           </div>
 
           <div className="grid grid-cols-1 items-center gap-10 lg:grid-cols-12">
-            {/* Вертикальная шторная сцена */}
-            <div className="lg:col-span-7">
+            {/* Вертикальная шторная сцена со встречным скролл-входом */}
+            <ScrollParallaxSlide
+              fromX={-44}
+              fromY={28}
+              fromScale={0.93}
+              className="lg:col-span-7"
+            >
               <div className="relative aspect-[16/10.5] w-full overflow-hidden rounded-[22px] border border-[#161210]/10 bg-[#D8CFC2]">
                 <WipeImageStage
                   image={rhythmImageData}
@@ -1207,10 +1247,15 @@ export function HomeExperience({
                   {activeRhythm.time}
                 </div>
               </div>
-            </div>
+            </ScrollParallaxSlide>
 
-            {/* Описание состояния зала */}
-            <div className="lg:col-span-5">
+            {/* Описание состояния зала со встречным скролл-входом */}
+            <ScrollParallaxSlide
+              fromX={44}
+              fromY={28}
+              fromScale={0.95}
+              className="lg:col-span-5"
+            >
               <AnimatePresence mode="wait">
                 <m.div
                   key={activeRhythm.id}
@@ -1254,7 +1299,7 @@ export function HomeExperience({
                   </ul>
                 </m.div>
               </AnimatePresence>
-            </div>
+            </ScrollParallaxSlide>
           </div>
         </div>
         </section>
@@ -1311,6 +1356,7 @@ export function HomeExperience({
           <div className="mx-auto max-w-[1380px] px-5 pt-14 sm:px-8 lg:px-12 lg:pt-20">
           {/* Редакционный блок сезонного события, если активно в CMS (без карточек меню и цен) */}
           {livePromo && (
+            <ScrollParallaxSlide fromY={68} fromScale={0.93}>
             <div className="mb-16 grid grid-cols-1 items-center gap-8 overflow-hidden rounded-[26px] border border-[#161210]/10 bg-[#161210] p-6 text-[#F6F1E9] sm:p-10 lg:mb-24 lg:grid-cols-12">
               <div ref={promoImageWrapRef} className="lg:col-span-5">
                 <m.div
@@ -1360,6 +1406,7 @@ export function HomeExperience({
                 </div>
               </div>
             </div>
+            </ScrollParallaxSlide>
           )}
 
           {/* Финальное приглашение-визитка */}

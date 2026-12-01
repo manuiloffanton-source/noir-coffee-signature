@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  AnimatePresence,
   m,
   useInView,
   useReducedMotion,
@@ -119,7 +120,9 @@ export function SectionJumpCurtain({
 }
 
 /**
- * Уводит выходящий раздел в глубину при прокрутке к следующей главе.
+ * Выразительный скролл-уход выходящей секции в глубину:
+ * при прокрутке раздел плавно уменьшается, опускается и приглушается тёплой вуалью,
+ * уступая место поднимающемуся следующему разделу.
  */
 export function SectionDepthExit({
   children,
@@ -135,29 +138,38 @@ export function SectionDepthExit({
     offset: ["start start", "end start"],
   });
   const smoothProgress = useSpring(scrollYProgress, {
-    stiffness: 120,
-    damping: 26,
-    mass: 0.4,
+    stiffness: 115,
+    damping: 24,
+    mass: 0.42,
   });
 
-  const scale = useTransform(smoothProgress, [0.55, 1], [1, 0.945]);
-  const opacity = useTransform(smoothProgress, [0.6, 1], [1, 0.42]);
-  const y = useTransform(smoothProgress, [0.5, 1], [0, 36]);
+  const scale = useTransform(smoothProgress, [0.35, 1], [1, 0.89]);
+  const opacity = useTransform(smoothProgress, [0.42, 1], [1, 0.28]);
+  const y = useTransform(smoothProgress, [0.35, 1], [0, 68]);
+  const veilOpacity = useTransform(smoothProgress, [0.45, 1], [0, 0.35]);
 
   return (
     <div ref={ref} className={`relative ${className}`}>
       <m.div
         style={reduceMotion ? undefined : { scale, opacity, y }}
-        className="will-change-transform"
+        className="relative will-change-transform"
       >
         {children}
+        {!reduceMotion && (
+          <m.div
+            aria-hidden="true"
+            style={{ opacity: veilOpacity }}
+            className="pointer-events-none absolute inset-0 z-30 bg-[#161210]"
+          />
+        )}
       </m.div>
     </div>
   );
 }
 
 /**
- * Поднимает и раскрывает входящий раздел как студийный архитектурный лист.
+ * Скульптурное скролл-раскрытие входящей секции:
+ * при прокрутке вниз раздел разворачивается из скруглённой карточки в полный кадр.
  */
 export function SectionSheetReveal({
   children,
@@ -174,33 +186,35 @@ export function SectionSheetReveal({
   const ref = useRef<HTMLDivElement | null>(null);
   const { scrollYProgress } = useScroll({
     target: ref,
-    offset: ["start end", "start 28%"],
+    offset: ["start 96%", "start 22%"],
   });
   const smoothProgress = useSpring(scrollYProgress, {
-    stiffness: 125,
-    damping: 26,
+    stiffness: 115,
+    damping: 24,
     mass: 0.45,
   });
 
   const sheetClip = useTransform(
     smoothProgress,
     [0, 1],
-    ["inset(4% 3% 0% 3% round 28px)", "inset(0% 0% 0% 0% round 0px)"],
+    ["inset(10% 6.5% 0% 6.5% round 38px)", "inset(0% 0% 0% 0% round 0px)"],
   );
   const curtainClip = useTransform(
     smoothProgress,
     [0, 1],
-    ["inset(0% 4.5% 0% 4.5% round 28px)", "inset(0% 0% 0% 0% round 0px)"],
+    ["inset(0% 10% 0% 10% round 40px)", "inset(0% 0% 0% 0% round 0px)"],
   );
   const frameClip = useTransform(
     smoothProgress,
     [0, 1],
-    ["inset(6% 4% 0% 4% round 26px)", "inset(0% 0% 0% 0% round 0px)"],
+    ["inset(11% 8% 4% 8% round 40px)", "inset(0% 0% 0% 0% round 0px)"],
   );
 
-  const sheetY = useTransform(smoothProgress, [0, 1], [44, 0]);
-  const sheetScale = useTransform(smoothProgress, [0, 1], [0.965, 1]);
-  const curtainScale = useTransform(smoothProgress, [0, 1], [0.97, 1]);
+  const sheetY = useTransform(smoothProgress, [0, 1], [86, 0]);
+  const sheetScale = useTransform(smoothProgress, [0, 1], [0.915, 1]);
+  const sheetOpacity = useTransform(smoothProgress, [0, 0.55, 1], [0.45, 0.92, 1]);
+  const curtainY = useTransform(smoothProgress, [0, 1], [68, 0]);
+  const curtainScale = useTransform(smoothProgress, [0, 1], [0.925, 1]);
 
   const clipPath =
     variant === "curtain"
@@ -210,7 +224,7 @@ export function SectionSheetReveal({
         : sheetClip;
 
   const overlapClasses = overlapDark
-    ? "relative z-20 -mt-10 rounded-t-[30px] bg-[#F6F1E9] shadow-[0_-24px_60px_-20px_rgba(22,18,16,0.34)]"
+    ? "relative z-20 -mt-12 rounded-t-[34px] bg-[#F6F1E9] shadow-[0_-28px_70px_-18px_rgba(22,18,16,0.42)]"
     : "";
 
   return (
@@ -220,12 +234,12 @@ export function SectionSheetReveal({
           reduceMotion
             ? undefined
             : variant === "curtain"
-              ? { clipPath, scale: curtainScale }
+              ? { clipPath, y: curtainY, scale: curtainScale, opacity: sheetOpacity }
               : variant === "frame"
-                ? { clipPath }
-                : { clipPath, y: sheetY, scale: sheetScale }
+                ? { clipPath, scale: curtainScale }
+                : { clipPath, y: sheetY, scale: sheetScale, opacity: sheetOpacity }
         }
-        className="will-change-[clip-path,transform]"
+        className="will-change-[clip-path,transform,opacity]"
       >
         {children}
       </m.div>
@@ -245,7 +259,9 @@ interface SectionTransitionSeamProps {
 }
 
 /**
- * Интерактивный скролл-управляемый шов-переход на стыке двух соседних разделов.
+ * Кинетический скролл-переход (портал) между соседними разделами:
+ * - Две крупные полупрозрачные строки типографики разъезжаются навстречу при прокрутке.
+ * - Линия прогресса, подписи глав и вращающийся компас-кнопка синхронизированы со скроллом.
  */
 export function SectionTransitionSeam({
   fromNum,
@@ -264,36 +280,42 @@ export function SectionTransitionSeam({
     offset: ["start end", "end start"],
   });
   const smooth = useSpring(scrollYProgress, {
-    stiffness: 130,
-    damping: 26,
-    mass: 0.35,
+    stiffness: 120,
+    damping: 25,
+    mass: 0.38,
   });
 
-  const lineScaleX = useTransform(smooth, [0.1, 0.7], [0.15, 1]);
-  const leftX = useTransform(smooth, [0, 1], [-18, 10]);
-  const rightX = useTransform(smooth, [0, 1], [18, -10]);
-  const compassRotate = useTransform(smooth, [0, 1], [0, 180]);
+  const lineScaleX = useTransform(smooth, [0.05, 0.72], [0.08, 1]);
+  const leftX = useTransform(smooth, [0, 1], [-28, 18]);
+  const rightX = useTransform(smooth, [0, 1], [28, -18]);
+  const compassRotate = useTransform(smooth, [0, 1], [0, 270]);
+  const kineticTopX = useTransform(smooth, [0, 1], ["-12%", "10%"]);
+  const kineticBottomX = useTransform(smooth, [0, 1], ["12%", "-10%"]);
+  const portalScale = useTransform(smooth, [0, 0.5, 1], [0.94, 1.03, 0.96]);
 
   const palette =
     tone === "dark"
       ? {
           wrap: "bg-[#161210] text-[#D7C3AE] border-[#F6F1E9]/10",
-          line: "bg-[#8C745D]/45",
-          btn: "border-[#F6F1E9]/25 bg-[#221B17] text-[#F6F1E9] hover:border-[#D7C3AE] hover:bg-[#D7C3AE] hover:text-[#161210]",
+          line: "bg-[#D7C3AE]/60",
+          btn: "border-[#F6F1E9]/30 bg-[#221B17] text-[#F6F1E9] hover:border-[#D7C3AE] hover:bg-[#D7C3AE] hover:text-[#161210]",
           muted: "text-[#C5B19D]",
+          ghost: "text-[#F6F1E9]/[0.06]",
         }
       : tone === "sand"
         ? {
-            wrap: "bg-[#EFE8DC]/75 text-[#5C534B] border-[#161210]/10",
-            line: "bg-[#8C745D]/45",
+            wrap: "bg-[#EFE8DC]/80 text-[#5C534B] border-[#161210]/10",
+            line: "bg-[#8C745D]/65",
             btn: "border-[#161210]/20 bg-[#F6F1E9] text-[#161210] hover:border-[#161210] hover:bg-[#161210] hover:text-[#F6F1E9]",
             muted: "text-[#6D6257]",
+            ghost: "text-[#161210]/[0.055]",
           }
         : {
             wrap: "bg-transparent text-[#5C534B] border-[#161210]/10",
-            line: "bg-[#8C745D]/40",
-            btn: "border-[#161210]/18 bg-[#F6F1E9] text-[#161210] hover:border-[#161210] hover:bg-[#161210] hover:text-[#F6F1E9]",
+            line: "bg-[#8C745D]/55",
+            btn: "border-[#161210]/20 bg-[#F6F1E9] text-[#161210] hover:border-[#161210] hover:bg-[#161210] hover:text-[#F6F1E9]",
             muted: "text-[#7A624B]",
+            ghost: "text-[#161210]/[0.05]",
           };
 
   const handleClick = () => {
@@ -312,18 +334,43 @@ export function SectionTransitionSeam({
   return (
     <div
       ref={seamRef}
-      className={`border-y py-4 sm:py-5 ${palette.wrap} ${className}`}
+      className={`relative overflow-hidden border-y py-6 sm:py-8 ${palette.wrap} ${className}`}
     >
-      <div className="mx-auto flex max-w-[1380px] items-center gap-3 px-5 sm:gap-5 sm:px-8 lg:px-12">
+      {/* Кинетический типографический мост, реагирующий на каждый оборот колеса скролла */}
+      <div
+        aria-hidden="true"
+        className={`pointer-events-none select-none overflow-hidden ${palette.ghost}`}
+      >
+        <m.div
+          style={reduceMotion ? undefined : { x: kineticTopX }}
+          className="whitespace-nowrap font-serif text-[clamp(2rem,4.6vw,4.2rem)] font-light uppercase leading-none tracking-[0.14em] will-change-transform"
+        >
+          {fromNum} {fromLabel} — {toNum} {toLabel} — NOIR SIGNATURE — {fromNum}{" "}
+          {fromLabel} — {toNum} {toLabel}
+        </m.div>
+        <m.div
+          style={reduceMotion ? undefined : { x: kineticBottomX }}
+          className="mt-1 whitespace-nowrap font-sans text-[11px] uppercase tracking-[0.42em] will-change-transform"
+        >
+          ПЕРЕХОД К ГЛАВЕ {toNum} · {toLabel} · SPECIALTY COFFEE ATELIER · ГЛАВА{" "}
+          {toNum} · {toLabel}
+        </m.div>
+      </div>
+
+      {/* Интерактивная ось перехода поверх кинетического фона */}
+      <m.div
+        style={reduceMotion ? undefined : { scale: portalScale }}
+        className="relative z-10 mx-auto -mt-9 flex max-w-[1380px] items-center gap-3 px-5 sm:-mt-11 sm:gap-5 sm:px-8 lg:px-12 will-change-transform"
+      >
         <m.span
           style={reduceMotion ? undefined : { x: leftX }}
-          className={`shrink-0 font-sans text-[10px] uppercase tracking-[0.22em] will-change-transform ${palette.muted}`}
+          className={`shrink-0 rounded-full border border-current/12 bg-[#F6F1E9]/85 px-3 py-1 font-sans text-[10px] uppercase tracking-[0.22em] backdrop-blur-sm will-change-transform ${palette.muted}`}
         >
           {fromNum} · {fromLabel}
         </m.span>
 
         <div className="relative flex flex-1 items-center justify-center">
-          <div className="h-px w-full overflow-hidden bg-current/10">
+          <div className="h-[2px] w-full overflow-hidden rounded-full bg-current/10">
             <m.div
               style={reduceMotion ? undefined : { scaleX: lineScaleX }}
               className={`h-full w-full origin-left ${palette.line} will-change-transform`}
@@ -334,12 +381,12 @@ export function SectionTransitionSeam({
             type="button"
             onClick={handleClick}
             aria-label={`Перейти к разделу ${toNum}: ${toLabel}`}
-            className={`group absolute flex h-9 w-9 items-center justify-center rounded-full border shadow-sm transition-colors duration-300 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#8C745D] ${palette.btn}`}
+            className={`group absolute flex h-10 w-10 items-center justify-center rounded-full border shadow-sm transition-colors duration-300 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#8C745D] ${palette.btn}`}
           >
             <m.span
               aria-hidden="true"
               style={reduceMotion ? undefined : { rotate: compassRotate }}
-              className="pointer-events-none absolute inset-1 rounded-full border border-dashed border-current/35"
+              className="pointer-events-none absolute inset-1 rounded-full border border-dashed border-current/40"
             />
             <span aria-hidden="true" className="relative z-10 text-xs leading-none">
               ↓
@@ -351,11 +398,131 @@ export function SectionTransitionSeam({
           type="button"
           onClick={handleClick}
           style={reduceMotion ? undefined : { x: rightX }}
-          className="shrink-0 font-sans text-[10px] uppercase tracking-[0.22em] transition-opacity hover:opacity-75 will-change-transform"
+          className="shrink-0 rounded-full border border-current/15 bg-[#F6F1E9]/90 px-3 py-1 font-sans text-[10px] uppercase tracking-[0.22em] text-[#161210] backdrop-blur-sm transition-colors hover:bg-[#161210] hover:text-[#F6F1E9] will-change-transform"
         >
           {toNum} · {toLabel}
         </m.button>
+      </m.div>
+    </div>
+  );
+}
+
+/**
+ * Компактный плавающий индикатор текущей главы внизу слева (десктоп lg+):
+ * при пересечении границы раздела мягко перелистывает номер и название главы.
+ */
+export function ScrollChapterBadge() {
+  const reduceMotion = useReducedMotion();
+  const [activeChapter, setActiveChapter] = useState<HomeChapterItem>(
+    HOME_CHAPTERS[0],
+  );
+  const { scrollYProgress } = useScroll();
+  const smoothProgress = useSpring(scrollYProgress, {
+    stiffness: 150,
+    damping: 28,
+  });
+
+  useEffect(() => {
+    const elements = HOME_CHAPTERS.map((ch) =>
+      document.getElementById(ch.id),
+    ).filter((el): el is HTMLElement => Boolean(el));
+    if (!elements.length) return;
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const intersecting = entries
+          .filter((entry) => entry.isIntersecting)
+          .sort((a, b) => b.intersectionRatio - a.intersectionRatio);
+        const id = intersecting[0]?.target.id;
+        if (!id) return;
+        const found = HOME_CHAPTERS.find((c) => c.id === id);
+        if (found) setActiveChapter(found);
+      },
+      {
+        rootMargin: "-35% 0px -45% 0px",
+        threshold: [0, 0.25, 0.5],
+      },
+    );
+
+    elements.forEach((el) => observer.observe(el));
+    return () => observer.disconnect();
+  }, []);
+
+  return (
+    <aside
+      aria-live="polite"
+      aria-label="Текущий раздел страницы"
+      className="pointer-events-none fixed bottom-5 left-5 z-30 hidden items-center gap-3 rounded-full border border-[#F6F1E9]/20 bg-[#161210]/82 px-4 py-2 text-[#F6F1E9] shadow-[0_14px_34px_-14px_rgba(22,18,16,0.55)] backdrop-blur-md lg:flex"
+    >
+      <span className="font-sans text-[10px] uppercase tracking-[0.22em] text-[#D7C3AE]">
+        {activeChapter.num} / 05
+      </span>
+      <span aria-hidden="true" className="h-3 w-px bg-[#F6F1E9]/20" />
+      <div className="relative h-4 w-[112px] overflow-hidden">
+        <AnimatePresence mode="wait" initial={false}>
+          <m.span
+            key={activeChapter.id}
+            initial={reduceMotion ? false : { y: "100%", opacity: 0 }}
+            animate={{ y: "0%", opacity: 1 }}
+            exit={reduceMotion ? undefined : { y: "-100%", opacity: 0 }}
+            transition={{ duration: 0.28, ease: REVEAL_EASE }}
+            className="absolute inset-0 flex items-center font-sans text-[10px] uppercase tracking-[0.2em] text-[#F6F1E9]"
+          >
+            {activeChapter.label}
+          </m.span>
+        </AnimatePresence>
       </div>
+      <div className="h-[2px] w-12 overflow-hidden rounded-full bg-[#F6F1E9]/18">
+        <m.div
+          style={reduceMotion ? undefined : { scaleX: smoothProgress }}
+          className="h-full w-full origin-left bg-[#D7C3AE] will-change-transform"
+        />
+      </div>
+    </aside>
+  );
+}
+
+/**
+ * Обёртка скролл-сдвига для каскадного параллакса элементов внутри секции.
+ */
+export function ScrollParallaxSlide({
+  children,
+  fromY = 48,
+  fromX = 0,
+  fromScale = 0.96,
+  className = "",
+}: {
+  children: ReactNode;
+  fromY?: number;
+  fromX?: number;
+  fromScale?: number;
+  className?: string;
+}) {
+  const reduceMotion = useReducedMotion();
+  const ref = useRef<HTMLDivElement | null>(null);
+  const { scrollYProgress } = useScroll({
+    target: ref,
+    offset: ["start 95%", "start 42%"],
+  });
+  const smooth = useSpring(scrollYProgress, {
+    stiffness: 120,
+    damping: 25,
+    mass: 0.4,
+  });
+
+  const y = useTransform(smooth, [0, 1], [fromY, 0]);
+  const x = useTransform(smooth, [0, 1], [fromX, 0]);
+  const scale = useTransform(smooth, [0, 1], [fromScale, 1]);
+  const opacity = useTransform(smooth, [0, 0.6, 1], [0.3, 0.92, 1]);
+
+  return (
+    <div ref={ref} className={className}>
+      <m.div
+        style={reduceMotion ? undefined : { y, x, scale, opacity }}
+        className="h-full w-full will-change-transform"
+      >
+        {children}
+      </m.div>
     </div>
   );
 }
